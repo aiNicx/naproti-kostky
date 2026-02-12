@@ -1,0 +1,25 @@
+/* ========================================
+   Naproti Kostky - Shared Constants
+   Beer, absinthe & good vibes
+   ======================================== */
+
+export const PLAYER_COLORS = [
+    '#D4A017', '#6ABF4B', '#C0392B',
+    '#3498db', '#9b59b6', '#1abc9c'
+];
+
+export const MAX_PLAYERS = 6;
+export const MIN_PLAYERS = 2;
+
+export const STORAGE_KEYS = {
+    ACTIVE_GAME: 'naprotiKostky_activeGame',
+    ACTIVE_GAMES: 'naprotiKostky_activeGames',
+    MATCH_HISTORY: 'naprotiKostky_matchHistory',
+    PLAYER_PROFILES: 'naprotiKostky_playerProfiles'
+};
+
+export const CONFETTI_COLORS = [
+    '#D4A017', '#F0A500', '#6ABF4B',
+    '#FFD54F', '#C0392B', '#B8860B',
+    '#FFF8E1', '#4CAF50', '#FF8F00'
+];

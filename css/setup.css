@@ -1,0 +1,132 @@
+/* ========================================
+   Naproti Kostky - Setup Screen
+   Player configuration with pub theme
+   ======================================== */
+
+.setup-screen {
+    background: linear-gradient(145deg, rgba(62, 39, 35, 0.95), rgba(44, 24, 16, 0.95));
+    border: 1px solid rgba(212, 160, 23, 0.3);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    margin: 10px;
+    box-shadow: var(--shadow-xl);
+    max-width: 500px;
+    margin-left: auto;
+    margin-right: auto;
+    animation: fadeIn 0.4s ease;
+}
+
+.setup-title {
+    font-size: 1.5rem;
+    color: var(--primary);
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.player-input {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+    align-items: center;
+}
+
+.player-input input[type="text"] {
+    flex: 1;
+    padding: 12px;
+    border: 2px solid rgba(212, 160, 23, 0.3);
+    background: rgba(255, 248, 225, 0.08);
+    color: var(--light);
+    border-radius: 10px;
+    font-size: 1rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color var(--transition-fast);
+}
+
+.player-input input[type="text"]:focus {
+    border-color: var(--primary);
+    background: rgba(255, 248, 225, 0.12);
+}
+
+.player-input input[type="text"]::placeholder {
+    color: rgba(255, 248, 225, 0.4);
+}
+
+.player-color {
+    width: 45px;
+    height: 45px;
+    border-radius: 10px;
+    border: 2px solid rgba(212, 160, 23, 0.3);
+    cursor: pointer;
+    background: transparent;
+}
+
+.add-player-btn {
+    background: rgba(212, 160, 23, 0.15);
+    border: 1px dashed rgba(212, 160, 23, 0.4);
+    color: var(--primary);
+}
+
+.rules-box {
+    background: rgba(212, 160, 23, 0.08);
+    border: 1px solid rgba(212, 160, 23, 0.15);
+    padding: 15px;
+    border-radius: var(--radius-md);
+    margin-top: 20px;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    color: rgba(255, 248, 225, 0.7);
+}
+
+.rules-box strong {
+    color: var(--primary);
+}
+
+/* Player suggestion dropdown */
+.player-suggestions {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 45px;
+    background: #3E2723;
+    border: 2px solid rgba(212, 160, 23, 0.3);
+    border-top: none;
+    border-radius: 0 0 10px 10px;
+    max-height: 120px;
+    overflow-y: auto;
+    z-index: 10;
+    display: none;
+}
+
+.player-suggestions.visible {
+    display: block;
+}
+
+.player-suggestion-item {
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: background var(--transition-fast);
+    color: var(--light);
+}
+
+.player-suggestion-item:hover {
+    background: rgba(212, 160, 23, 0.2);
+}
+
+.player-input-wrapper {
+    position: relative;
+    flex: 1;
+}
+
+.setup-back-btn {
+    background: none;
+    border: none;
+    color: var(--primary);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 5px 0;
+    margin-bottom: 10px;
+    font-family: inherit;
+}

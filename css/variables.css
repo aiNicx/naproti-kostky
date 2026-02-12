@@ -1,0 +1,132 @@
+/* ========================================
+   Naproti Kostky - CSS Variables & Reset
+   Beer, absinthe & good vibes design tokens
+   ======================================== */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+:root {
+    /* Beer & Pub palette */
+    --primary: #D4A017;
+    --primary-dark: #B8860B;
+    --secondary: #6ABF4B;
+    --secondary-dark: #4CAF50;
+    --accent: #F0A500;
+    --dark: #2C1810;
+    --dark-mid: #3E2723;
+    --light: #FFF8E1;
+    --light-mid: #F5E6C8;
+    --success: #4CAF50;
+    --warning: #FFD54F;
+    --danger: #C0392B;
+
+    /* Dice */
+    --dice-size: 60px;
+
+    /* Spacing & shapes */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 20px;
+    --shadow-sm: 0 2px 10px rgba(44, 24, 16, 0.15);
+    --shadow-md: 0 5px 20px rgba(44, 24, 16, 0.2);
+    --shadow-lg: 0 10px 30px rgba(44, 24, 16, 0.25);
+    --shadow-xl: 0 10px 40px rgba(44, 24, 16, 0.3);
+    --transition-fast: 0.2s ease;
+    --transition-normal: 0.3s ease;
+}
+
+body {
+    font-family: 'Georgia', 'Times New Roman', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(145deg, #1a0e08 0%, #2C1810 30%, #3E2723 60%, #4a2c1a 100%);
+    min-height: 100vh;
+    color: var(--light);
+    overflow-x: hidden;
+}
+
+/* Shared button styles */
+.btn {
+    padding: 15px 20px;
+    border: none;
+    border-radius: var(--radius-md);
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    width: 100%;
+    margin-top: 10px;
+    user-select: none;
+    font-family: inherit;
+}
+
+.btn:active {
+    transform: scale(0.98);
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    color: var(--dark);
+    text-shadow: 0 1px 0 rgba(255,255,255,0.2);
+}
+
+.btn-danger {
+    background: var(--danger);
+    color: white;
+    padding: 10px;
+    width: auto;
+    margin: 0;
+}
+
+.btn-action {
+    background: linear-gradient(135deg, var(--secondary), var(--secondary-dark));
+    color: white;
+    font-size: 1.1rem;
+    padding: 18px;
+    box-shadow: 0 4px 15px rgba(76, 175, 80, 0.4);
+}
+
+.btn-action:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.btn-action.waiting {
+    background: var(--warning);
+    color: var(--dark);
+}
+
+.btn-secondary {
+    background: var(--light-mid);
+    color: var(--dark);
+}
+
+/* Utility classes */
+.hidden {
+    display: none !important;
+}
+
+.text-center {
+    text-align: center;
+}
+
+.fade-in {
+    animation: fadeIn 0.3s ease forwards;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Pulse animation */
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+}

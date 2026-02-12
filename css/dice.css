@@ -1,0 +1,234 @@
+/* ========================================
+   Naproti Kostky - Dice Component Styles
+   3D CSS dice with beer/pub theme
+   ======================================== */
+
+.dice-area {
+    background: rgba(62, 39, 35, 0.8);
+    border: 1px solid rgba(212, 160, 23, 0.2);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    box-shadow: var(--shadow-lg);
+    text-align: center;
+}
+
+.dice-container {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin: 25px 0;
+    min-height: 90px;
+    align-items: center;
+    flex-wrap: wrap;
+    perspective: 600px;
+}
+
+/* 3D Scene - each die lives inside one */
+.dice-scene {
+    width: var(--dice-size);
+    height: var(--dice-size);
+    perspective: 400px;
+    display: inline-block;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.2s;
+}
+
+.dice-scene:active {
+    transform: scale(0.95);
+}
+
+/* Shadow under each die */
+.dice-shadow {
+    position: absolute;
+    bottom: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 80%;
+    height: 8px;
+    background: radial-gradient(ellipse, rgba(0,0,0,0.4) 0%, transparent 70%);
+    border-radius: 50%;
+    transition: all 0.3s ease;
+    pointer-events: none;
+}
+
+.dice-scene.rolling .dice-shadow {
+    width: 50%;
+    opacity: 0.4;
+}
+
+.dice-scene.airborne .dice-shadow {
+    width: 40%;
+    opacity: 0.2;
+    transform: translateX(-50%) scale(0.6);
+}
+
+/* The 3D cube */
+.dice-cube {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+    will-change: transform;
+}
+
+.dice-cube.rolling {
+    transition: none;
+}
+
+.dice-cube.settling {
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Wobble at the end of a roll */
+.dice-cube.wobble {
+    animation: diceWobble 0.3s ease-out;
+}
+
+@keyframes diceWobble {
+    0% { transform: var(--final-rotation); }
+    25% { transform: var(--final-rotation) rotateZ(3deg); }
+    50% { transform: var(--final-rotation) rotateZ(-2deg); }
+    75% { transform: var(--final-rotation) rotateZ(1deg); }
+    100% { transform: var(--final-rotation); }
+}
+
+/* Each face of the cube - parchment/cream style */
+.dice-face {
+    position: absolute;
+    width: var(--dice-size);
+    height: var(--dice-size);
+    background: linear-gradient(135deg, #FFF8E1, #F5E6C8);
+    border: 2px solid #C9A96E;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 0 15px rgba(139, 90, 43, 0.12);
+    backface-visibility: hidden;
+}
+
+/* Face positions */
+.dice-face--1 { transform: rotateY(  0deg) translateZ(calc(var(--dice-size) / 2)); }
+.dice-face--2 { transform: rotateY( 90deg) translateZ(calc(var(--dice-size) / 2)); }
+.dice-face--3 { transform: rotateY(180deg) translateZ(calc(var(--dice-size) / 2)); }
+.dice-face--4 { transform: rotateY(-90deg) translateZ(calc(var(--dice-size) / 2)); }
+.dice-face--5 { transform: rotateX( 90deg) translateZ(calc(var(--dice-size) / 2)); }
+.dice-face--6 { transform: rotateX(-90deg) translateZ(calc(var(--dice-size) / 2)); }
+
+/* Dots grid */
+.dice-dot-container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    width: 80%;
+    height: 80%;
+    gap: 2px;
+}
+
+.dice-dot {
+    width: 10px;
+    height: 10px;
+    background: #3E2723;
+    border-radius: 50%;
+    place-self: center;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.5);
+}
+
+.dice-dot.invisible { opacity: 0; }
+
+/* Face 1: center only */
+.dice-dots-1 .dice-dot:nth-child(5) { opacity: 1; }
+.dice-dots-1 .dice-dot:not(:nth-child(5)) { opacity: 0; }
+
+/* Face 2: top-right, bottom-left */
+.dice-dots-2 .dice-dot:nth-child(1),
+.dice-dots-2 .dice-dot:nth-child(9) { opacity: 1; }
+.dice-dots-2 .dice-dot:not(:nth-child(1)):not(:nth-child(9)) { opacity: 0; }
+
+/* Face 3: diagonal */
+.dice-dots-3 .dice-dot:nth-child(1),
+.dice-dots-3 .dice-dot:nth-child(5),
+.dice-dots-3 .dice-dot:nth-child(9) { opacity: 1; }
+.dice-dots-3 .dice-dot:not(:nth-child(1)):not(:nth-child(5)):not(:nth-child(9)) { opacity: 0; }
+
+/* Face 4: corners */
+.dice-dots-4 .dice-dot:nth-child(1),
+.dice-dots-4 .dice-dot:nth-child(3),
+.dice-dots-4 .dice-dot:nth-child(7),
+.dice-dots-4 .dice-dot:nth-child(9) { opacity: 1; }
+.dice-dots-4 .dice-dot:not(:nth-child(1)):not(:nth-child(3)):not(:nth-child(7)):not(:nth-child(9)) { opacity: 0; }
+
+/* Face 5: corners + center */
+.dice-dots-5 .dice-dot:nth-child(1),
+.dice-dots-5 .dice-dot:nth-child(3),
+.dice-dots-5 .dice-dot:nth-child(5),
+.dice-dots-5 .dice-dot:nth-child(7),
+.dice-dots-5 .dice-dot:nth-child(9) { opacity: 1; }
+.dice-dots-5 .dice-dot:not(:nth-child(1)):not(:nth-child(3)):not(:nth-child(5)):not(:nth-child(7)):not(:nth-child(9)) { opacity: 0; }
+
+/* Face 6: all except center */
+.dice-dots-6 .dice-dot:nth-child(5) { opacity: 0; }
+.dice-dots-6 .dice-dot:not(:nth-child(5)) { opacity: 1; }
+
+/* Held state - amber beer glow */
+.dice-scene.held .dice-face {
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    border-color: var(--primary-dark);
+    box-shadow: 0 0 20px rgba(212, 160, 23, 0.6), inset 0 0 15px rgba(0,0,0,0.1);
+}
+
+.dice-scene.held .dice-dot {
+    background: var(--dark);
+}
+
+.dice-scene.held {
+    transform: translateY(-10px);
+}
+
+.dice-scene.held .dice-shadow {
+    width: 90%;
+    opacity: 0.3;
+    transform: translateX(-50%) scale(1.1);
+}
+
+/* Hold label */
+.dice-hold-label {
+    position: absolute;
+    bottom: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.7rem;
+    color: var(--primary);
+    font-weight: 700;
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.dice-scene.held .dice-hold-label {
+    opacity: 1;
+}
+
+/* Dice hint */
+.dice-hint {
+    color: var(--light-mid);
+    font-size: 0.9rem;
+    margin: 15px 0 5px;
+    min-height: 20px;
+}
+
+/* Bounce animation for landing */
+@keyframes diceBounce {
+    0% { transform: translateY(0); }
+    40% { transform: translateY(-15px); }
+    60% { transform: translateY(0); }
+    75% { transform: translateY(-5px); }
+    100% { transform: translateY(0); }
+}
+
+.dice-scene.bouncing {
+    animation: diceBounce 0.35s ease-out;
+}
