@@ -15,6 +15,7 @@ import { gameHistory } from '../services/GameHistoryService.js';
 import { ConfettiEffect } from '../components/ConfettiEffect.js';
 import { Modal } from '../components/Modal.js';
 import { Menu } from '../components/Menu.js';
+import { t } from '../i18n/i18n.js';
 
 const TARGET_SCORE = 10000;
 const MIN_SCORE_3RD_ROLL = 350;
@@ -90,7 +91,7 @@ export class NaprotiGame {
 
         wrapper.innerHTML = `
             <header>
-                <h1>\uD83C\uDF7A NAPROTI KOSTKY</h1>
+                <h1>${t('game.headerTitle')}</h1>
                 <button class="menu-btn" id="menuBtn">\u2630</button>
             </header>
         `;
@@ -104,12 +105,12 @@ export class NaprotiGame {
                 <div class="game-turn-info" id="turnInfo"></div>
                 <div class="game-dice-area">
                     <div id="diceContainer"></div>
-                    <div class="game-dice-hint" id="diceHint">Tocca "Lancia Dadi" per iniziare</div>
+                    <div class="game-dice-hint" id="diceHint">${t('game.hintStart')}</div>
                 </div>
                 <div class="game-scoring-hints" id="scoringHints"></div>
             </div>
             <div class="fixed-action game-actions" id="actionBar">
-                <button class="btn btn-action btn-roll" id="rollBtn">\uD83C\uDFB2 LANCIA DADI</button>
+                <button class="btn btn-action btn-roll" id="rollBtn">${t('game.rollBtn')}</button>
             </div>
         `;
 
@@ -119,10 +120,10 @@ export class NaprotiGame {
         // Menu
         this.menu = new Menu({
             items: [
-                { id: 'rules', label: '\uD83D\uDCDC Regole' },
-                { id: 'history', label: '\uD83D\uDCCA Storico Partite' },
-                { id: 'newGame', label: '\uD83D\uDD04 Nuova Partita' },
-                { id: 'home', label: '\u26A0\uFE0F Torna alla Home', danger: true }
+                { id: 'rules', label: t('game.menuRules') },
+                { id: 'history', label: t('game.menuHistory') },
+                { id: 'newGame', label: t('game.menuNewGame') },
+                { id: 'home', label: t('game.menuHome'), danger: true }
             ],
             onItemClick: (id) => this._handleMenuAction(id)
         });
@@ -132,33 +133,28 @@ export class NaprotiGame {
         this.rulesModal = new Modal({ id: 'rulesModal' });
         this.rulesModal.render(this.container);
         this.rulesModal.setContent(`
-            <div class="winner-title" style="font-size: 1.5rem;">\uD83D\uDCDC Regole</div>
+            <div class="winner-title" style="font-size: 1.5rem;">${t('game.rulesTitle')}</div>
             <div style="text-align: left; font-size: 0.85rem; line-height: 1.6; margin: 20px 0; max-height: 55vh; overflow-y: auto; color: var(--light-mid);">
-                <strong style="color: var(--primary);">OBIETTIVO:</strong><br>
-                Raggiungere <strong>10.000 punti</strong> prima degli altri!<br><br>
-                <strong style="color: var(--primary);">TURNO:</strong><br>
-                1. Lancia tutti i dadi disponibili<br>
-                2. Seleziona almeno una combinazione valida<br>
-                3. Scegli: <strong>BANCA</strong> (tieni i punti) o <strong>RILANCIA</strong> (rischia!)<br><br>
-                <strong style="color: var(--primary);">FARKLE:</strong><br>
-                Se non ci sono combinazioni valide, perdi tutti i punti del turno!<br><br>
-                <strong style="color: var(--primary);">HOT DICE:</strong><br>
-                Se usi tutti e 6 i dadi, li rilanci tutti mantenendo i punti!<br><br>
-                <strong style="color: var(--primary);">REGOLA DEL 350:</strong><br>
-                Dopo il 3\u00B0 lancio, se hai meno di 350 punti nel turno, perdi tutto!<br><br>
-                <strong style="color: var(--primary);">PUNTEGGI:</strong><br>
-                \u2022 Singolo 1 = 100 \u2022 Singolo 5 = 50<br>
-                \u2022 Tris di 1 = 1000 \u2022 Tris di X = X\u00D7100<br>
-                \u2022 Poker = 2\u00D7 tris \u2022 Cinque uguali = 4\u00D7 tris<br>
-                \u2022 Sei uguali = 8\u00D7 tris<br>
-                \u2022 Scala 1-2-3-4-5-6 = 1000<br>
-                \u2022 Tre coppie = 1500 \u2022 Due tris = 2500<br><br>
-                <strong style="color: var(--primary);">SCALA PARZIALE (5/6):</strong><br>
-                Se hai 5 valori su 6 per la scala, puoi tentare lanciando 1 dado!<br><br>
-                <strong style="color: var(--primary);">FINE PARTITA:</strong><br>
-                Chi raggiunge 10.000, gli altri hanno un ultimo turno. Vince il punteggio pi\u00F9 alto!
+                <strong style="color: var(--primary);">${t('game.rulesObjectiveTitle')}</strong><br>
+                ${t('game.rulesObjective')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rulesTurnTitle')}</strong><br>
+                ${t('game.rulesTurn1')}<br>
+                ${t('game.rulesTurn2')}<br>
+                ${t('game.rulesTurn3')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rulesFarkleTitle')}</strong><br>
+                ${t('game.rulesFarkle')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rulesHotDiceTitle')}</strong><br>
+                ${t('game.rulesHotDice')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rules350Title')}</strong><br>
+                ${t('game.rules350')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rulesScoringTitle')}</strong><br>
+                ${t('game.rulesScoring')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rulesPartialTitle')}</strong><br>
+                ${t('game.rulesPartial')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rulesEndTitle')}</strong><br>
+                ${t('game.rulesEnd')}
             </div>
-            <button class="btn btn-primary" id="closeRulesBtn">Ho capito!</button>
+            <button class="btn btn-primary" id="closeRulesBtn">${t('game.rulesClose')}</button>
         `);
 
         // History Modal
@@ -234,7 +230,7 @@ export class NaprotiGame {
         this.diceEngine.emit('reset', {});
 
         this._updateUI();
-        this._setHint('Tocca "Lancia Dadi" per iniziare');
+        this._setHint(t('game.hintStart'));
     }
 
     _rollDice() {
@@ -255,7 +251,7 @@ export class NaprotiGame {
 
     _onRollStart() {
         this._updateActionButtons();
-        this._setHint('Lanciando...');
+        this._setHint(t('game.hintRolling'));
     }
 
     _onRollEnd() {
@@ -288,7 +284,7 @@ export class NaprotiGame {
 
         this.turnState = 'selecting';
         this._updateUI();
-        this._setHint('Seleziona i dadi che vuoi tenere');
+        this._setHint(t('game.hintSelect'));
         this._autoSave();
     }
 
@@ -299,8 +295,8 @@ export class NaprotiGame {
         const overlay = document.createElement('div');
         overlay.className = 'game-farkle-overlay';
         overlay.innerHTML = `
-            <div class="game-farkle-text">FARKLE!</div>
-            <div class="game-farkle-sub">Nessuna combinazione valida - 0 punti!</div>
+            <div class="game-farkle-text">${t('game.farkleTitle')}</div>
+            <div class="game-farkle-sub">${t('game.farkleSub')}</div>
         `;
         this.container.appendChild(overlay);
 
@@ -317,8 +313,8 @@ export class NaprotiGame {
         const overlay = document.createElement('div');
         overlay.className = 'game-farkle-overlay';
         overlay.innerHTML = `
-            <div class="game-farkle-text">FARKLE!</div>
-            <div class="game-farkle-sub">3\u00B0 lancio con meno di 350 punti!</div>
+            <div class="game-farkle-text">${t('game.farkleTitle')}</div>
+            <div class="game-farkle-sub">${t('game.farkle350Sub')}</div>
         `;
         this.container.appendChild(overlay);
 
@@ -359,7 +355,7 @@ export class NaprotiGame {
 
         this.turnState = 'confirmed';
         this._updateUI();
-        this._setHint('Banca o rilancia!');
+        this._setHint(t('game.hintBankOrRoll'));
         this._autoSave();
     }
 
@@ -367,8 +363,8 @@ export class NaprotiGame {
         const overlay = document.createElement('div');
         overlay.className = 'game-hotdice-overlay';
         overlay.innerHTML = `
-            <div class="game-hotdice-text">\uD83D\uDD25 HOT DICE! \uD83D\uDD25</div>
-            <div class="game-hotdice-sub">Tutti i dadi usati! Rilancia tutti e 6!</div>
+            <div class="game-hotdice-text">${t('game.hotDiceTitle')}</div>
+            <div class="game-hotdice-sub">${t('game.hotDiceSub')}</div>
         `;
         this.container.appendChild(overlay);
 
@@ -384,7 +380,7 @@ export class NaprotiGame {
 
             this.turnState = 'confirmed';
             this._updateUI();
-            this._setHint('\uD83D\uDD25 Hot Dice! Rilancia tutti e 6 i dadi!');
+            this._setHint(t('game.hintHotDice'));
             this._autoSave();
         }, 1800);
     }
@@ -454,7 +450,7 @@ export class NaprotiGame {
         this.diceEngine.on('roll-end', straightHandler);
         this.diceEngine.roll();
 
-        this._setHint(`Tentativo di scala... serve un ${missingVal}!`);
+        this._setHint(t('game.hintStraight', { val: missingVal }));
     }
 
     _nextPlayer() {
@@ -523,16 +519,16 @@ export class NaprotiGame {
 
         gameHistory.removeActiveGame(this.gameId);
 
-        const winnerName = winners.length > 1 ? 'Pareggio!' : winners[0].name;
+        const winnerName = winners.length > 1 ? (t('common.draw') + '!') : winners[0].name;
         const winnerColor = winners.length === 1 ? winners[0].color : 'var(--primary)';
 
         this.winnerModal.setContent(`
-            <div class="winner-title">\uD83C\uDFC6 Vincitore!</div>
+            <div class="winner-title">${t('game.winnerTitle')}</div>
             <div class="winner-name" style="color: ${winnerColor}">${winnerName}</div>
             <div class="winner-score">${maxScore}</div>
-            <div style="font-size: 0.85rem; color: rgba(255,248,225,0.5); margin-bottom: 15px;">punti</div>
-            <button class="btn btn-primary" id="playAgainBtn">\uD83C\uDF7A Gioca Ancora</button>
-            <button class="btn btn-secondary" id="goHomeBtn" style="margin-top:8px;">Torna alla Home</button>
+            <div style="font-size: 0.85rem; color: rgba(255,248,225,0.5); margin-bottom: 15px;">${t('common.points')}</div>
+            <button class="btn btn-primary" id="playAgainBtn">${t('game.playAgain')}</button>
+            <button class="btn btn-secondary" id="goHomeBtn" style="margin-top:8px;">${t('game.goHome')}</button>
         `);
         this.winnerModal.show();
 
@@ -622,8 +618,8 @@ export class NaprotiGame {
             if (this.turnState === 'confirmed' && this.rollCount >= 2 && this.turnScore < MIN_SCORE_3RD_ROLL) {
                 this.ui.scoringHints.innerHTML = `
                     <div class="game-warning-350">
-                        \u26A0\uFE0F Attenzione: al 3\u00B0 lancio servono almeno 350 punti nel turno!
-                        (Attuale: ${this.turnScore})
+                        ${t('game.warning350')}
+                        ${t('game.warning350current', { score: this.turnScore })}
                     </div>
                 `;
             }
@@ -661,24 +657,24 @@ export class NaprotiGame {
 
         switch (this.turnState) {
             case 'idle':
-                bar.innerHTML = `<button class="btn btn-action btn-roll" data-action="roll">\uD83C\uDFB2 LANCIA DADI</button>`;
+                bar.innerHTML = `<button class="btn btn-action btn-roll" data-action="roll">${t('game.rollBtn')}</button>`;
                 break;
 
             case 'rolling':
             case 'straightAttempt':
-                bar.innerHTML = `<button class="btn btn-action btn-roll" disabled>\uD83C\uDFB2 LANCIANDO...</button>`;
+                bar.innerHTML = `<button class="btn btn-action btn-roll" disabled>${t('game.rollingBtn')}</button>`;
                 break;
 
             case 'selecting': {
                 const selScore = this._getSelectionScore();
                 const isValid = selScore !== null && selScore > 0;
                 let html = `<button class="btn btn-confirm" data-action="confirm" ${isValid ? '' : 'disabled'}>
-                    \u2705 CONFERMA${selScore ? ' (+' + selScore + ')' : ''}
+                    ${selScore ? t('game.confirmBtn', { score: selScore }) : t('game.confirmBtnBase')}
                 </button>`;
 
                 if (this.straightAttemptData) {
                     html += `<button class="btn game-straight-btn" data-action="straight">
-                        \uD83C\uDFAF Tenta Scala (serve ${this.straightAttemptData.missingValue})
+                        ${t('game.straightBtn', { val: this.straightAttemptData.missingValue })}
                     </button>`;
                 }
                 bar.innerHTML = html;
@@ -688,14 +684,14 @@ export class NaprotiGame {
             case 'confirmed': {
                 const remaining = 6 - this.setAsideDice.size;
                 bar.innerHTML = `
-                    <button class="btn btn-bank" data-action="bank">\uD83C\uDFE6 BANCA (${this.turnScore})</button>
-                    <button class="btn btn-roll" data-action="roll">\uD83C\uDFB2 RILANCIA (${remaining})</button>
+                    <button class="btn btn-bank" data-action="bank">${t('game.bankBtn', { score: this.turnScore })}</button>
+                    <button class="btn btn-roll" data-action="roll">${t('game.rerollBtn', { n: remaining })}</button>
                 `;
                 break;
             }
 
             case 'farkle':
-                bar.innerHTML = `<button class="btn btn-action" disabled>\uD83D\uDC80 FARKLE</button>`;
+                bar.innerHTML = `<button class="btn btn-action" disabled>${t('game.farkleBtn')}</button>`;
                 break;
 
             default:
@@ -731,24 +727,24 @@ export class NaprotiGame {
                 break;
             case 'history':
                 this.historyModal.setContent(`
-                    <div class="winner-title" style="font-size: 1.5rem;">\uD83D\uDCCA Storico Partite</div>
+                    <div class="winner-title" style="font-size: 1.5rem;">${t('game.historyTitle')}</div>
                     <div style="margin: 15px 0;">
                         ${NaprotiUI.renderMatchHistory()}
                     </div>
-                    <button class="btn btn-primary" id="closeHistoryBtn">Chiudi</button>
+                    <button class="btn btn-primary" id="closeHistoryBtn">${t('common.close')}</button>
                 `);
                 this.historyModal.show();
                 this.historyModal.contentEl.querySelector('#closeHistoryBtn')
                     .addEventListener('click', () => this.historyModal.hide());
                 break;
             case 'newGame':
-                if (confirm('Nuova partita con gli stessi giocatori?')) {
+                if (confirm(t('game.confirmNewGame'))) {
                     gameHistory.removeActiveGame(this.gameId);
                     this._restartGame();
                 }
                 break;
             case 'home':
-                if (confirm('Tornare alla schermata iniziale? La partita verr\u00E0 salvata.')) {
+                if (confirm(t('game.confirmGoHome'))) {
                     this._autoSave();
                     this.destroy();
                     this.onExit();
@@ -814,10 +810,10 @@ export class NaprotiGame {
         this._updateUI();
 
         const hints = {
-            idle: 'Tocca "Lancia Dadi" per iniziare',
-            selecting: 'Seleziona i dadi che vuoi tenere',
-            confirmed: 'Banca o rilancia!',
-            farkle: 'FARKLE!'
+            idle: t('game.hintStart'),
+            selecting: t('game.hintSelect'),
+            confirmed: t('game.hintBankOrRoll'),
+            farkle: t('game.farkleTitle')
         };
         this._setHint(hints[this.turnState] || '');
     }

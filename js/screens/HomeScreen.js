@@ -4,6 +4,13 @@
    ======================================== */
 
 import { gameHistory } from '../services/GameHistoryService.js';
+import { t, getLang, setLang, onLangChange } from '../i18n/i18n.js';
+
+const LANGUAGES = [
+    { code: 'it', label: 'IT' },
+    { code: 'cs', label: 'CS' },
+    { code: 'en', label: 'EN' }
+];
 
 export class HomeScreen {
     /**
@@ -16,6 +23,9 @@ export class HomeScreen {
         this.container = container;
         this.onNewGame = onNewGame;
         this.onResumeGame = onResumeGame;
+
+        // Re-render on language change
+        this._unsubLang = onLangChange(() => this.render());
     }
 
     render() {
@@ -25,17 +35,33 @@ export class HomeScreen {
         screen.className = 'home-screen';
 
         const activeGames = gameHistory.getActiveGames();
+        const currentLang = getLang();
+
+        // Language selector
+        const langHTML = `
+            <div class="lang-selector">
+                ${LANGUAGES.map(l =>
+                    `<button class="lang-btn ${l.code === currentLang ? 'active' : ''}" data-lang="${l.code}">${l.label}</button>`
+                ).join('')}
+            </div>
+        `;
 
         // Cover art + Logo
         screen.innerHTML = `
+            ${langHTML}
             <div class="home-cover">
                 <img src="cover.png" alt="Naproti Kostky" />
             </div>
             <div class="home-logo">
-                <h2>\uD83C\uDF7A NAPROTI KOSTKY</h2>
-                <p>Il gioco dei 10.000 \u2022 Birra, dadi & buona fortuna!</p>
+                <h2>${t('home.title')}</h2>
+                <p>${t('home.subtitle')}</p>
             </div>
         `;
+
+        // Language selector events
+        screen.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.addEventListener('click', () => setLang(btn.dataset.lang));
+        });
 
         // Resume banners (suspended games)
         if (activeGames.length > 0) {
@@ -44,7 +70,9 @@ export class HomeScreen {
 
             const resumeTitle = document.createElement('div');
             resumeTitle.className = 'games-section-title';
-            resumeTitle.textContent = activeGames.length === 1 ? 'Partita in sospeso' : 'Partite in sospeso';
+            resumeTitle.textContent = activeGames.length === 1
+                ? t('home.suspendedOne')
+                : t('home.suspendedMany');
             resumeSection.appendChild(resumeTitle);
 
             activeGames.forEach(savedGame => {
@@ -58,11 +86,11 @@ export class HomeScreen {
                 resumeEl.innerHTML = `
                     <div class="resume-banner-icon">\u25B6\uFE0F</div>
                     <div class="resume-banner-text">
-                        <h3>Continua partita</h3>
+                        <h3>${t('home.continue')}</h3>
                         <p>${playerNames}${savedDate ? ' \u2022 ' + savedDate : ''}</p>
                     </div>
                     <div class="resume-banner-actions">
-                        <button class="resume-btn" data-action="resume">Riprendi</button>
+                        <button class="resume-btn" data-action="resume">${t('home.resume')}</button>
                         <button class="resume-btn discard" data-action="discard">\u2715</button>
                     </div>
                 `;
@@ -74,7 +102,7 @@ export class HomeScreen {
 
                 resumeEl.querySelector('[data-action="discard"]').addEventListener('click', (e) => {
                     e.stopPropagation();
-                    if (confirm('Sei sicuro di voler eliminare questa partita salvata?')) {
+                    if (confirm(t('home.confirmDelete'))) {
                         gameHistory.removeActiveGame(savedGame.gameId);
                         this.render();
                     }
@@ -89,7 +117,7 @@ export class HomeScreen {
         // Play button
         const playBtn = document.createElement('button');
         playBtn.className = 'home-play-btn';
-        playBtn.innerHTML = '\uD83C\uDFB2 NUOVA PARTITA';
+        playBtn.innerHTML = t('home.newGame');
         playBtn.addEventListener('click', () => this.onNewGame());
         screen.appendChild(playBtn);
 
@@ -101,7 +129,7 @@ export class HomeScreen {
 
             const historyTitle = document.createElement('div');
             historyTitle.className = 'history-section-title';
-            historyTitle.textContent = 'Ultime partite';
+            historyTitle.textContent = t('home.recentMatches');
             historySection.appendChild(historyTitle);
 
             const historyList = document.createElement('div');
@@ -117,8 +145,8 @@ export class HomeScreen {
                         <div class="history-item-players">${match.players.map(p => p.name).join(', ')}</div>
                     </div>
                     <div class="history-item-winner">
-                        <div class="history-item-winner-name">${winner ? '\uD83C\uDFC6 ' + winner.name : 'Pareggio'}</div>
-                        <div class="history-item-winner-score">${winner ? winner.finalScore + ' pts' : ''}</div>
+                        <div class="history-item-winner-name">${winner ? '\uD83C\uDFC6 ' + winner.name : t('common.draw')}</div>
+                        <div class="history-item-winner-score">${winner ? winner.finalScore + ' ' + t('common.pts') : ''}</div>
                     </div>
                 `;
                 historyList.appendChild(item);
@@ -131,13 +159,14 @@ export class HomeScreen {
         // Tagline
         const tagline = document.createElement('div');
         tagline.className = 'home-tagline';
-        tagline.textContent = '\uD83C\uDF7B Na zdrav\u00ED! \u2022 Birra, assenzio e buona fortuna!';
+        tagline.textContent = t('home.tagline');
         screen.appendChild(tagline);
 
         this.container.appendChild(screen);
     }
 
     destroy() {
+        if (this._unsubLang) this._unsubLang();
         this.container.innerHTML = '';
     }
 }

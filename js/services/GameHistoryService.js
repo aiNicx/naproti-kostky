@@ -5,6 +5,7 @@
 
 import { storage } from './StorageService.js';
 import { STORAGE_KEYS } from '../utils/constants.js';
+import { getLocale } from '../i18n/i18n.js';
 
 class GameHistoryService {
 
@@ -149,7 +150,7 @@ class GameHistoryService {
 
     formatDate(isoString) {
         const d = new Date(isoString);
-        return d.toLocaleDateString('it-IT', {
+        return d.toLocaleDateString(getLocale(), {
             day: '2-digit',
             month: '2-digit',
             year: 'numeric',

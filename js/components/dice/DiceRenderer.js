@@ -3,6 +3,8 @@
    Renders dice into a container, listens to DiceEngine events.
    ======================================== */
 
+import { t } from '../../i18n/i18n.js';
+
 export class DiceRenderer {
     /**
      * @param {Object} options
@@ -71,7 +73,7 @@ export class DiceRenderer {
 
             const holdLabel = document.createElement('div');
             holdLabel.className = 'dice-hold-label';
-            holdLabel.textContent = 'TENUTO';
+            holdLabel.textContent = t('game.held');
 
             scene.appendChild(cube);
             scene.appendChild(shadow);

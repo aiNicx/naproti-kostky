@@ -4,6 +4,7 @@
    ======================================== */
 
 import { gameHistory } from '../services/GameHistoryService.js';
+import { t } from '../i18n/i18n.js';
 
 export class NaprotiUI {
 
@@ -15,7 +16,7 @@ export class NaprotiUI {
             <div class="player-chip ${i === currentPlayerIndex ? 'active' : ''}" style="border-left-color: ${p.color}">
                 ${p.name}
                 <span class="score">${p.totalScore}</span>
-                ${finalRound && i === currentPlayerIndex ? '<span class="game-final-badge">ULTIMO</span>' : ''}
+                ${finalRound && i === currentPlayerIndex ? `<span class="game-final-badge">${t('ui.finalBadge')}</span>` : ''}
             </div>
         `).join('');
     }
@@ -25,12 +26,12 @@ export class NaprotiUI {
      */
     static renderTurnInfo(container, { turnScore, rollCount, turnState, currentPlayer }) {
         const stateLabels = {
-            rolling: 'Lancia i dadi!',
-            selecting: 'Seleziona i dadi che vuoi tenere',
-            confirmed: 'Banca o rilancia!',
-            farkle: 'FARKLE! Nessun punto!',
-            bank: 'Punti aggiunti al totale!',
-            straightAttempt: 'Tentativo di scala...'
+            rolling: t('ui.rolling'),
+            selecting: t('ui.selecting'),
+            confirmed: t('ui.confirmed'),
+            farkle: t('ui.farkle'),
+            bank: t('ui.bank'),
+            straightAttempt: t('ui.straightAttempt')
         };
 
         container.innerHTML = `
@@ -39,14 +40,14 @@ export class NaprotiUI {
                     ${currentPlayer.name}
                 </div>
                 <div class="game-roll-count">
-                    Lancio #${rollCount}
+                    ${t('ui.rollCount', { n: rollCount })}
                 </div>
             </div>
             <div class="game-turn-score-area">
                 <div class="game-turn-score ${turnScore > 0 ? 'has-points' : ''}">
                     ${turnScore}
                 </div>
-                <div class="game-turn-label">punti nel turno</div>
+                <div class="game-turn-label">${t('ui.turnPoints')}</div>
             </div>
             <div class="game-turn-state">${stateLabels[turnState] || ''}</div>
         `;
@@ -61,14 +62,14 @@ export class NaprotiUI {
             return;
         }
 
-        let html = '<div class="game-hints-title">Combinazioni disponibili:</div><div class="game-hints-list">';
+        let html = `<div class="game-hints-title">${t('ui.combosTitle')}</div><div class="game-hints-list">`;
         for (const c of combos) {
             html += `<span class="game-hint-chip">${c.name} <strong>${c.score}</strong></span>`;
         }
         html += '</div>';
 
         if (selectionScore !== null && selectionScore > 0) {
-            html += `<div class="game-selection-score">Selezione: <strong>+${selectionScore}</strong></div>`;
+            html += `<div class="game-selection-score">${t('ui.selectionScore', { score: selectionScore })}</div>`;
         }
 
         container.innerHTML = html;
@@ -83,7 +84,7 @@ export class NaprotiUI {
         if (matches.length === 0) {
             return `
                 <div class="game-history-empty">
-                    Nessuna partita completata ancora.
+                    ${t('game.historyEmpty')}
                 </div>
             `;
         }
@@ -99,8 +100,8 @@ export class NaprotiUI {
                         <div class="game-history-players">${match.players.map(p => p.name).join(', ')}</div>
                     </div>
                     <div class="game-history-result">
-                        <div class="game-history-winner">${winner ? '\uD83C\uDFC6 ' + winner.name : 'Pareggio'}</div>
-                        <div class="game-history-score">${winner ? winner.finalScore + ' pts' : ''}</div>
+                        <div class="game-history-winner">${winner ? '\uD83C\uDFC6 ' + winner.name : t('common.draw')}</div>
+                        <div class="game-history-score">${winner ? winner.finalScore + ' ' + t('common.pts') : ''}</div>
                     </div>
                 </div>
             `;

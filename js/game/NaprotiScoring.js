@@ -3,6 +3,8 @@
    No DOM dependencies. All functions are pure.
    ======================================== */
 
+import { t } from '../i18n/i18n.js';
+
 /**
  * Scoring constants for Naproti Kostky (Farkle rules).
  * Three-of-a-kind base values: 1s = 1000, others = value * 100.
@@ -149,32 +151,32 @@ export function describeSelection(selectedDice) {
 
     if (selectedDice.length === 6) {
         if ([1, 2, 3, 4, 5, 6].every(v => remaining[v] === 1)) {
-            return [{ name: 'Scala 1-2-3-4-5-6', score: STRAIGHT_SCORE }];
+            return [{ name: t('scoring.straight'), score: STRAIGHT_SCORE }];
         }
         const pairs = Object.values(remaining).filter(c => c === 2);
         if (pairs.length === 3) {
-            return [{ name: 'Tre coppie', score: THREE_PAIRS_SCORE }];
+            return [{ name: t('scoring.threePairs'), score: THREE_PAIRS_SCORE }];
         }
         const triplets = Object.values(remaining).filter(c => c === 3);
         if (triplets.length === 2) {
             const vals = Object.keys(remaining).filter(v => remaining[v] === 3);
-            return [{ name: `Due tris (${vals.join(' e ')})`, score: TWO_TRIPLETS_SCORE }];
+            return [{ name: t('scoring.twoTriples', { vals: vals.join(' ' + t('common.and') + ' ') }), score: TWO_TRIPLETS_SCORE }];
         }
     }
 
     for (let val = 1; val <= 6; val++) {
         const count = remaining[val] || 0;
         if (count >= 6) {
-            breakdown.push({ name: `Sei ${val}`, score: TRIPLE_BASE[val] * 8 });
+            breakdown.push({ name: t('scoring.sixOfKind', { val }), score: TRIPLE_BASE[val] * 8 });
             remaining[val] -= 6;
         } else if (count >= 5) {
-            breakdown.push({ name: `Cinque ${val}`, score: TRIPLE_BASE[val] * 4 });
+            breakdown.push({ name: t('scoring.fiveOfKind', { val }), score: TRIPLE_BASE[val] * 4 });
             remaining[val] -= 5;
         } else if (count >= 4) {
-            breakdown.push({ name: `Quattro ${val}`, score: TRIPLE_BASE[val] * 2 });
+            breakdown.push({ name: t('scoring.fourOfKind', { val }), score: TRIPLE_BASE[val] * 2 });
             remaining[val] -= 4;
         } else if (count >= 3) {
-            breakdown.push({ name: `Tris di ${val}`, score: TRIPLE_BASE[val] });
+            breakdown.push({ name: t('scoring.triple', { val }), score: TRIPLE_BASE[val] });
             remaining[val] -= 3;
         }
     }
@@ -185,7 +187,7 @@ export function describeSelection(selectedDice) {
             if (SINGLE_SCORES[val]) {
                 for (let i = 0; i < count; i++) {
                     breakdown.push({
-                        name: val === 1 ? 'Singolo 1' : 'Singolo 5',
+                        name: val === 1 ? t('scoring.single1') : t('scoring.single5'),
                         score: SINGLE_SCORES[val]
                     });
                 }
@@ -226,36 +228,36 @@ export function getAvailableCombinations(dice) {
 
     if (dice.length === 6) {
         if ([1, 2, 3, 4, 5, 6].every(v => freq[v] === 1)) {
-            combos.push({ name: 'Scala 1-2-3-4-5-6', score: STRAIGHT_SCORE, diceCount: 6 });
+            combos.push({ name: t('scoring.straight'), score: STRAIGHT_SCORE, diceCount: 6 });
         }
         const pairs = Object.values(freq).filter(c => c === 2);
         if (pairs.length === 3) {
-            combos.push({ name: 'Tre coppie', score: THREE_PAIRS_SCORE, diceCount: 6 });
+            combos.push({ name: t('scoring.threePairs'), score: THREE_PAIRS_SCORE, diceCount: 6 });
         }
         const triplets = Object.values(freq).filter(c => c === 3);
         if (triplets.length === 2) {
-            combos.push({ name: 'Due tris', score: TWO_TRIPLETS_SCORE, diceCount: 6 });
+            combos.push({ name: t('scoring.twoTriplesShort'), score: TWO_TRIPLETS_SCORE, diceCount: 6 });
         }
     }
 
     for (let val = 1; val <= 6; val++) {
         const count = freq[val] || 0;
         if (count >= 6) {
-            combos.push({ name: `Sei ${val}`, score: TRIPLE_BASE[val] * 8, diceCount: 6 });
+            combos.push({ name: t('scoring.sixOfKind', { val }), score: TRIPLE_BASE[val] * 8, diceCount: 6 });
         }
         if (count >= 5) {
-            combos.push({ name: `Cinque ${val}`, score: TRIPLE_BASE[val] * 4, diceCount: 5 });
+            combos.push({ name: t('scoring.fiveOfKind', { val }), score: TRIPLE_BASE[val] * 4, diceCount: 5 });
         }
         if (count >= 4) {
-            combos.push({ name: `Quattro ${val}`, score: TRIPLE_BASE[val] * 2, diceCount: 4 });
+            combos.push({ name: t('scoring.fourOfKind', { val }), score: TRIPLE_BASE[val] * 2, diceCount: 4 });
         }
         if (count >= 3) {
-            combos.push({ name: `Tris di ${val}`, score: TRIPLE_BASE[val], diceCount: 3 });
+            combos.push({ name: t('scoring.triple', { val }), score: TRIPLE_BASE[val], diceCount: 3 });
         }
     }
 
-    if (freq[1]) combos.push({ name: 'Singolo 1', score: 100, diceCount: 1 });
-    if (freq[5]) combos.push({ name: 'Singolo 5', score: 50, diceCount: 1 });
+    if (freq[1]) combos.push({ name: t('scoring.single1'), score: 100, diceCount: 1 });
+    if (freq[5]) combos.push({ name: t('scoring.single5'), score: 50, diceCount: 1 });
 
     return combos;
 }

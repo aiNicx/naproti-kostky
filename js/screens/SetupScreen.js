@@ -5,6 +5,7 @@
 
 import { PLAYER_COLORS, MAX_PLAYERS, MIN_PLAYERS } from '../utils/constants.js';
 import { gameHistory } from '../services/GameHistoryService.js';
+import { t } from '../i18n/i18n.js';
 
 export class SetupScreen {
     /**
@@ -43,7 +44,7 @@ export class SetupScreen {
         const defaultColor = PLAYER_COLORS[this.players.length % PLAYER_COLORS.length];
 
         this.players.push({
-            name: `Giocatore ${this.players.length + 1}`,
+            name: t('setup.defaultPlayer', { n: this.players.length + 1 }),
             color: profile ? profile.color : defaultColor
         });
     }
@@ -62,8 +63,8 @@ export class SetupScreen {
 
         // Header with back button
         let headerHTML = `
-            <button class="setup-back-btn" id="setupBackBtn">\u2190 Indietro</button>
-            <h2 class="setup-title">\uD83C\uDF7A Naproti Kostky - Giocatori</h2>
+            <button class="setup-back-btn" id="setupBackBtn">${t('setup.back')}</button>
+            <h2 class="setup-title">${t('setup.title')}</h2>
         `;
 
         // Players list
@@ -71,7 +72,7 @@ export class SetupScreen {
             <div class="player-input" data-index="${i}">
                 <div class="player-input-wrapper">
                     <input type="text" class="player-name-input" value="${p.name}" 
-                           data-index="${i}" placeholder="Nome giocatore">
+                           data-index="${i}" placeholder="${t('setup.playerPlaceholder')}">
                 </div>
                 <input type="color" class="player-color" value="${p.color}" data-index="${i}">
                 ${this.players.length > this.minPlayers
@@ -84,18 +85,18 @@ export class SetupScreen {
         const canAdd = this.players.length < this.maxPlayers;
         let buttonsHTML = '';
         if (canAdd) {
-            buttonsHTML += `<button class="btn add-player-btn" id="addPlayerBtn">+ Aggiungi Giocatore</button>`;
+            buttonsHTML += `<button class="btn add-player-btn" id="addPlayerBtn">${t('setup.addPlayer')}</button>`;
         }
-        buttonsHTML += `<button class="btn btn-primary" id="startGameBtn">\uD83C\uDFB2 Inizia Partita</button>`;
+        buttonsHTML += `<button class="btn btn-primary" id="startGameBtn">${t('setup.startGame')}</button>`;
 
         // Rules box
         const rulesHTML = `
             <div class="rules-box">
-                <strong>Come giocare:</strong><br>
-                \u2022 Lancia tutti i dadi, seleziona le combinazioni valide<br>
-                \u2022 Banca i punti o rischia rilanciando<br>
-                \u2022 Attento al Farkle: 0 punti se non hai combinazioni!<br>
-                \u2022 Primo a 10.000 punti scatena l'ultimo giro!
+                <strong>${t('setup.howToPlay')}</strong><br>
+                \u2022 ${t('setup.rule1')}<br>
+                \u2022 ${t('setup.rule2')}<br>
+                \u2022 ${t('setup.rule3')}<br>
+                \u2022 ${t('setup.rule4')}
             </div>
         `;
 
@@ -115,7 +116,7 @@ export class SetupScreen {
         screen.querySelector('#startGameBtn').addEventListener('click', () => {
             this._syncPlayerNames();
             if (this.players.length < this.minPlayers) {
-                alert(`Servono almeno ${this.minPlayers} giocatori!`);
+                alert(t('setup.minPlayers', { n: this.minPlayers }));
                 return;
             }
             this.onStart([...this.players]);
@@ -125,7 +126,7 @@ export class SetupScreen {
         screen.querySelectorAll('.player-name-input').forEach(input => {
             const idx = parseInt(input.dataset.index);
             input.addEventListener('change', () => {
-                this.players[idx].name = input.value || `Giocatore ${idx + 1}`;
+                this.players[idx].name = input.value || t('setup.defaultPlayer', { n: idx + 1 });
             });
 
             input.addEventListener('focus', () => this._showSuggestions(input, idx));
@@ -153,7 +154,7 @@ export class SetupScreen {
         const inputs = this.container.querySelectorAll('.player-name-input');
         inputs.forEach((input, i) => {
             if (i < this.players.length) {
-                this.players[i].name = input.value || `Giocatore ${i + 1}`;
+                this.players[i].name = input.value || t('setup.defaultPlayer', { n: i + 1 });
             }
         });
     }

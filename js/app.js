@@ -8,6 +8,7 @@ import { NaprotiGame } from './game/NaprotiGame.js';
 import { HomeScreen } from './screens/HomeScreen.js';
 import { SetupScreen } from './screens/SetupScreen.js';
 import { gameHistory } from './services/GameHistoryService.js';
+import { t, getLang, onLangChange, getLocale } from './i18n/i18n.js';
 
 // ---- App Controller ----
 class App {
@@ -18,7 +19,20 @@ class App {
     }
 
     init() {
+        // Set initial document language and title
+        this._updateDocumentLang();
+
+        // Re-apply on language change
+        this._unsubLang = onLangChange(() => {
+            this._updateDocumentLang();
+        });
+
         this.showHome();
+    }
+
+    _updateDocumentLang() {
+        document.documentElement.lang = getLocale().slice(0, 2);
+        document.title = t('page.title');
     }
 
     // ---- Navigation ----
@@ -49,7 +63,7 @@ class App {
         this.container.innerHTML = `
             <div class="container">
                 <header>
-                    <h1>\uD83C\uDF7A Naproti Kostky</h1>
+                    <h1>${t('game.headerTitle')}</h1>
                 </header>
                 <div id="screenContent"></div>
             </div>

@@ -15,7 +15,8 @@ export const STORAGE_KEYS = {
     ACTIVE_GAME: 'naprotiKostky_activeGame',
     ACTIVE_GAMES: 'naprotiKostky_activeGames',
     MATCH_HISTORY: 'naprotiKostky_matchHistory',
-    PLAYER_PROFILES: 'naprotiKostky_playerProfiles'
+    PLAYER_PROFILES: 'naprotiKostky_playerProfiles',
+    LANGUAGE: 'naprotiKostky_language'
 };
 
 export const CONFETTI_COLORS = [

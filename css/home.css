@@ -8,6 +8,40 @@
     margin: 0 auto;
     padding: 20px 10px;
     animation: fadeIn 0.4s ease;
+    position: relative;
+}
+
+/* Language Selector */
+.lang-selector {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.lang-btn {
+    background: rgba(62, 39, 35, 0.8);
+    border: 1px solid rgba(212, 160, 23, 0.2);
+    color: rgba(255, 248, 225, 0.6);
+    padding: 5px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    font-family: inherit;
+    letter-spacing: 1px;
+}
+
+.lang-btn:hover {
+    border-color: rgba(212, 160, 23, 0.5);
+    color: rgba(255, 248, 225, 0.9);
+}
+
+.lang-btn.active {
+    background: rgba(212, 160, 23, 0.2);
+    border-color: var(--primary);
+    color: var(--primary);
 }
 
 /* Cover Art */
