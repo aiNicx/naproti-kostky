@@ -10,6 +10,9 @@ export const PLAYER_COLORS = [
 
 export const MAX_PLAYERS = 6;
 export const MIN_PLAYERS = 2;
+export const ONLINE_MIN_PLAYERS = 2;
+export const ONLINE_MAX_PLAYERS = 6;
+export const ONLINE_ROOM_CODE_LENGTH = 6;
 
 export const STORAGE_KEYS = {
     ACTIVE_GAME: 'naprotiKostky_activeGame',

@@ -1,6 +1,6 @@
 /* ========================================
    Naproti Kostky - HomeScreen
-   Cover art, resume, and play button
+  Cover art, resume, and mode selection
    ======================================== */
 
 import { gameHistory } from '../services/GameHistoryService.js';
@@ -16,12 +16,14 @@ export class HomeScreen {
     /**
      * @param {Object} options
      * @param {HTMLElement} options.container
-     * @param {Function} options.onNewGame - callback()
+     * @param {Function} options.onOfflineGame - callback()
+     * @param {Function} options.onOnlineGame - callback()
      * @param {Function} options.onResumeGame - callback(savedState)
      */
-    constructor({ container, onNewGame, onResumeGame }) {
+    constructor({ container, onOfflineGame, onOnlineGame, onResumeGame }) {
         this.container = container;
-        this.onNewGame = onNewGame;
+        this.onOfflineGame = onOfflineGame;
+        this.onOnlineGame = onOnlineGame;
         this.onResumeGame = onResumeGame;
 
         // Re-render on language change
@@ -114,12 +116,16 @@ export class HomeScreen {
             screen.appendChild(resumeSection);
         }
 
-        // Play button
-        const playBtn = document.createElement('button');
-        playBtn.className = 'home-play-btn';
-        playBtn.innerHTML = t('home.newGame');
-        playBtn.addEventListener('click', () => this.onNewGame());
-        screen.appendChild(playBtn);
+        // Mode buttons
+        const modeWrap = document.createElement('div');
+        modeWrap.className = 'home-mode-buttons';
+        modeWrap.innerHTML = `
+            <button class="home-play-btn" id="offlineBtn">${t('home.playOffline')}</button>
+            <button class="home-online-btn" id="onlineBtn">${t('home.playOnline')}</button>
+        `;
+        modeWrap.querySelector('#offlineBtn').addEventListener('click', () => this.onOfflineGame());
+        modeWrap.querySelector('#onlineBtn').addEventListener('click', () => this.onOnlineGame());
+        screen.appendChild(modeWrap);
 
         // Recent matches
         const recentMatches = gameHistory.getRecentMatches(5);

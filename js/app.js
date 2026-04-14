@@ -7,7 +7,10 @@
 import { NaprotiGame } from './game/NaprotiGame.js';
 import { HomeScreen } from './screens/HomeScreen.js';
 import { SetupScreen } from './screens/SetupScreen.js';
+import { OnlineEntryScreen } from './screens/OnlineEntryScreen.js';
+import { OnlineLobbyScreen } from './screens/OnlineLobbyScreen.js';
 import { gameHistory } from './services/GameHistoryService.js';
+import { onlineSession } from './services/OnlineSessionService.js';
 import { t, getLang, onLangChange, getLocale } from './i18n/i18n.js';
 
 // ---- App Controller ----
@@ -16,6 +19,7 @@ class App {
         this.container = document.getElementById('app');
         this.currentScreen = null;
         this.currentGame = null;
+        this.onlineUser = null;
     }
 
     init() {
@@ -50,11 +54,81 @@ class App {
 
         this.currentScreen = new HomeScreen({
             container: content,
-            onNewGame: () => this.showSetup(),
+            onOfflineGame: () => this.showSetup(),
+            onOnlineGame: () => this.showOnlineEntry(),
             onResumeGame: (savedState) => this.resumeGame(savedState)
         });
 
         this.currentScreen.render();
+    }
+
+    showOnlineEntry() {
+        this._cleanup();
+
+        this.container.innerHTML = `
+            <div class="container">
+                <header>
+                    <h1>${t('game.headerTitle')}</h1>
+                </header>
+                <div id="screenContent"></div>
+            </div>
+        `;
+
+        const content = this.container.querySelector('#screenContent');
+        this.currentScreen = new OnlineEntryScreen({
+            container: content,
+            onBack: () => this.showHome(),
+            onCreateRoom: ({ name }) => this._handleCreateRoom(name),
+            onJoinRoom: ({ name, roomCode }) => this._handleJoinRoom(name, roomCode)
+        });
+        this.currentScreen.render();
+    }
+
+    showOnlineLobby({ roomCode, userId }) {
+        this._cleanup();
+
+        this.container.innerHTML = `
+            <div class="container">
+                <header>
+                    <h1>${t('game.headerTitle')}</h1>
+                </header>
+                <div id="screenContent"></div>
+            </div>
+        `;
+
+        const content = this.container.querySelector('#screenContent');
+        this.currentScreen = new OnlineLobbyScreen({
+            container: content,
+            roomCode,
+            userId,
+            onlineSession,
+            onBackHome: () => this.showHome()
+        });
+        this.currentScreen.render();
+    }
+
+    _handleCreateRoom(name) {
+        const result = onlineSession.createRoom(name);
+        if (result.error) {
+            alert(t('online.errorGeneric'));
+            return;
+        }
+        this.onlineUser = { id: result.member.id, name };
+        this.showOnlineLobby({ roomCode: result.room.code, userId: result.member.id });
+    }
+
+    _handleJoinRoom(name, roomCode) {
+        const result = onlineSession.joinRoom(name, roomCode);
+        if (result.error === 'room_not_found') {
+            alert(t('online.errorRoomNotFound'));
+            return;
+        }
+        if (result.error) {
+            alert(t('online.errorGeneric'));
+            return;
+        }
+        this.onlineUser = { id: result.member.id, name };
+        this.showOnlineLobby({ roomCode: result.room.code, userId: result.member.id });
     }
 
     showSetup() {
