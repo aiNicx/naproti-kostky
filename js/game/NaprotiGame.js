@@ -15,7 +15,13 @@ import { gameHistory } from '../services/GameHistoryService.js';
 import { ConfettiEffect } from '../components/ConfettiEffect.js';
 import { Modal } from '../components/Modal.js';
 import { Menu } from '../components/Menu.js';
-import { t } from '../i18n/i18n.js';
+import { t, getLang, setLang, onLangChange } from '../i18n/i18n.js';
+
+const LANGUAGES = [
+    { code: 'it', label: 'IT' },
+    { code: 'cs', label: 'CS' },
+    { code: 'en', label: 'EN' }
+];
 
 const TARGET_SCORE = 10000;
 const MIN_SCORE_3RD_ROLL = 350;
@@ -118,16 +124,7 @@ export class NaprotiGame {
         this.container.appendChild(wrapper);
 
         // Menu
-        this.menu = new Menu({
-            items: [
-                { id: 'rules', label: t('game.menuRules') },
-                { id: 'history', label: t('game.menuHistory') },
-                { id: 'newGame', label: t('game.menuNewGame') },
-                { id: 'home', label: t('game.menuHome'), danger: true }
-            ],
-            onItemClick: (id) => this._handleMenuAction(id)
-        });
-        this.menu.render(this.container);
+        this._buildMenu();
 
         // Rules Modal
         this.rulesModal = new Modal({ id: 'rulesModal' });
@@ -184,6 +181,100 @@ export class NaprotiGame {
         this.rulesModal.contentEl.addEventListener('click', (e) => {
             if (e.target.id === 'closeRulesBtn') this.rulesModal.hide();
         });
+
+        // Language change listener
+        this._unsubLang = onLangChange(() => this._refreshLanguage());
+    }
+
+    // ---- Menu Builder ----
+
+    _buildMenu() {
+        if (this.menu) this.menu.destroy();
+
+        this.menu = new Menu({
+            items: [
+                { id: 'rules', label: t('game.menuRules') },
+                { id: 'history', label: t('game.menuHistory') },
+                { id: 'newGame', label: t('game.menuNewGame') },
+                { id: 'home', label: t('game.menuHome'), danger: true }
+            ],
+            footerHTML: this._buildLangFooterHTML(),
+            onItemClick: (id) => this._handleMenuAction(id)
+        });
+        this.menu.render(this.container);
+
+        // Wire language buttons inside the menu footer
+        this.menu.el.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.addEventListener('click', () => setLang(btn.dataset.lang));
+        });
+    }
+
+    _buildLangFooterHTML() {
+        const currentLang = getLang();
+        return `
+            <div class="lang-selector">
+                ${LANGUAGES.map(l =>
+                    `<button class="lang-btn ${l.code === currentLang ? 'active' : ''}" data-lang="${l.code}">${l.label}</button>`
+                ).join('')}
+            </div>
+        `;
+    }
+
+    // ---- Language Refresh ----
+
+    _refreshLanguage() {
+        // Rebuild menu with updated labels and lang selector
+        this._buildMenu();
+
+        // Update header title
+        const h1 = this.container.querySelector('h1');
+        if (h1) h1.textContent = t('game.headerTitle');
+
+        // Update rules modal content
+        this._refreshRulesModal();
+
+        // Update dynamic UI parts
+        this._updateActionButtons();
+        this._updateTurnInfo();
+        this._updateScoringHints();
+
+        // Re-set hint based on current turn state
+        const hints = {
+            idle: t('game.hintStart'),
+            selecting: t('game.hintSelect'),
+            confirmed: t('game.hintBankOrRoll'),
+            farkle: t('game.farkleTitle'),
+            rolling: t('game.hintRolling'),
+            straightAttempt: t('game.hintRolling')
+        };
+        this._setHint(hints[this.turnState] || '');
+    }
+
+    _refreshRulesModal() {
+        this.rulesModal.setContent(`
+            <div class="winner-title" style="font-size: 1.5rem;">${t('game.rulesTitle')}</div>
+            <div style="text-align: left; font-size: 0.85rem; line-height: 1.6; margin: 20px 0; max-height: 55vh; overflow-y: auto; color: var(--light-mid);">
+                <strong style="color: var(--primary);">${t('game.rulesObjectiveTitle')}</strong><br>
+                ${t('game.rulesObjective')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rulesTurnTitle')}</strong><br>
+                ${t('game.rulesTurn1')}<br>
+                ${t('game.rulesTurn2')}<br>
+                ${t('game.rulesTurn3')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rulesFarkleTitle')}</strong><br>
+                ${t('game.rulesFarkle')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rulesHotDiceTitle')}</strong><br>
+                ${t('game.rulesHotDice')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rules350Title')}</strong><br>
+                ${t('game.rules350')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rulesScoringTitle')}</strong><br>
+                ${t('game.rulesScoring')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rulesPartialTitle')}</strong><br>
+                ${t('game.rulesPartial')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rulesEndTitle')}</strong><br>
+                ${t('game.rulesEnd')}
+            </div>
+            <button class="btn btn-primary" id="closeRulesBtn">${t('game.rulesClose')}</button>
+        `);
     }
 
     // ---- Dice Click Override ----
@@ -387,6 +478,7 @@ export class NaprotiGame {
 
     _bank() {
         if (this.turnState !== 'confirmed') return;
+        if (this.turnScore < MIN_SCORE_3RD_ROLL) return;
 
         const p = this.players[this.currentPlayerIndex];
         p.totalScore += this.turnScore;
@@ -683,8 +775,9 @@ export class NaprotiGame {
 
             case 'confirmed': {
                 const remaining = 6 - this.setAsideDice.size;
+                const canBank = this.turnScore >= MIN_SCORE_3RD_ROLL;
                 bar.innerHTML = `
-                    <button class="btn btn-bank" data-action="bank">${t('game.bankBtn', { score: this.turnScore })}</button>
+                    <button class="btn btn-bank" data-action="bank" ${canBank ? '' : 'disabled'}>${t('game.bankBtn', { score: this.turnScore })}</button>
                     <button class="btn btn-roll" data-action="roll">${t('game.rerollBtn', { n: remaining })}</button>
                 `;
                 break;
@@ -821,6 +914,7 @@ export class NaprotiGame {
     // ---- Cleanup ----
 
     destroy() {
+        if (this._unsubLang) this._unsubLang();
         if (this.diceRenderer) this.diceRenderer.destroy();
         if (this.menu) this.menu.destroy();
         if (this.rulesModal) this.rulesModal.destroy();

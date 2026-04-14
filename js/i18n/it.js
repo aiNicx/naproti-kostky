@@ -96,7 +96,7 @@ export const it = {
     'game.rules350Title': 'REGOLA DEL 350:',
     'game.rules350': 'Dopo il 3\u00B0 lancio, se hai meno di 350 punti nel turno, perdi tutto!',
     'game.rulesScoringTitle': 'PUNTEGGI:',
-    'game.rulesScoring': '\u2022 Singolo 1 = 100 \u2022 Singolo 5 = 50<br>\u2022 Tris di 1 = 1000 \u2022 Tris di X = X\u00D7100<br>\u2022 Poker = 2\u00D7 tris \u2022 Cinque uguali = 4\u00D7 tris<br>\u2022 Sei uguali = 8\u00D7 tris<br>\u2022 Scala 1-2-3-4-5-6 = 1000<br>\u2022 Tre coppie = 1500 \u2022 Due tris = 2500',
+    'game.rulesScoring': '<u>Singoli:</u><br>\u2022 Singolo 1 = 100 \u2022 Singolo 5 = 50<br><br><u>Tris:</u><br>\u2022 Tris di 1 = 1000 \u2022 Tris di 2 = 200 \u2022 Tris di 3 = 300<br>\u2022 Tris di 4 = 400 \u2022 Tris di 5 = 500 \u2022 Tris di 6 = 600<br><br><u>Poker:</u><br>\u2022 Poker di 1 = 2000 \u2022 Poker di 2 = 400 \u2022 Poker di 3 = 600<br>\u2022 Poker di 4 = 800 \u2022 Poker di 5 = 1000 \u2022 Poker di 6 = 1200<br><br><u>Cinque uguali:</u><br>\u2022 Cinque 1 = 4000 \u2022 Cinque 2 = 800 \u2022 Cinque 3 = 1200<br>\u2022 Cinque 4 = 1600 \u2022 Cinque 5 = 2000 \u2022 Cinque 6 = 2400<br><br><u>Sei uguali:</u><br>\u2022 Sei 1 = 8000 \u2022 Sei 2 = 1600 \u2022 Sei 3 = 2400<br>\u2022 Sei 4 = 3200 \u2022 Sei 5 = 4000 \u2022 Sei 6 = 4800<br><br><u>Combinazioni speciali (6 dadi):</u><br>\u2022 Scala 1-2-3-4-5-6 = 1000<br>\u2022 Tre coppie = 1000<br>\u2022 Due tris = somma dei due tris',
     'game.rulesPartialTitle': 'SCALA PARZIALE (5/6):',
     'game.rulesPartial': 'Se hai 5 valori su 6 per la scala, puoi tentare lanciando 1 dado!',
     'game.rulesEndTitle': 'FINE PARTITA:',

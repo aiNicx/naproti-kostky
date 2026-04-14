@@ -96,7 +96,7 @@ export const en = {
     'game.rules350Title': '350 RULE:',
     'game.rules350': 'After the 3rd roll, if you have less than 350 turn points, you lose everything!',
     'game.rulesScoringTitle': 'SCORING:',
-    'game.rulesScoring': '\u2022 Single 1 = 100 \u2022 Single 5 = 50<br>\u2022 Three 1s = 1000 \u2022 Three Xs = X\u00D7100<br>\u2022 Four of a kind = 2\u00D7 three \u2022 Five of a kind = 4\u00D7 three<br>\u2022 Six of a kind = 8\u00D7 three<br>\u2022 Straight 1-2-3-4-5-6 = 1000<br>\u2022 Three pairs = 1500 \u2022 Two triples = 2500',
+    'game.rulesScoring': '<u>Singles:</u><br>\u2022 Single 1 = 100 \u2022 Single 5 = 50<br><br><u>Three of a kind:</u><br>\u2022 Three 1s = 1000 \u2022 Three 2s = 200 \u2022 Three 3s = 300<br>\u2022 Three 4s = 400 \u2022 Three 5s = 500 \u2022 Three 6s = 600<br><br><u>Four of a kind:</u><br>\u2022 Four 1s = 2000 \u2022 Four 2s = 400 \u2022 Four 3s = 600<br>\u2022 Four 4s = 800 \u2022 Four 5s = 1000 \u2022 Four 6s = 1200<br><br><u>Five of a kind:</u><br>\u2022 Five 1s = 4000 \u2022 Five 2s = 800 \u2022 Five 3s = 1200<br>\u2022 Five 4s = 1600 \u2022 Five 5s = 2000 \u2022 Five 6s = 2400<br><br><u>Six of a kind:</u><br>\u2022 Six 1s = 8000 \u2022 Six 2s = 1600 \u2022 Six 3s = 2400<br>\u2022 Six 4s = 3200 \u2022 Six 5s = 4000 \u2022 Six 6s = 4800<br><br><u>Special combinations (6 dice):</u><br>\u2022 Straight 1-2-3-4-5-6 = 1000<br>\u2022 Three pairs = 1000<br>\u2022 Two triples = sum of the two triples',
     'game.rulesPartialTitle': 'PARTIAL STRAIGHT (5/6):',
     'game.rulesPartial': 'If you have 5 out of 6 values for a straight, you can try rolling 1 die!',
     'game.rulesEndTitle': 'END OF GAME:',

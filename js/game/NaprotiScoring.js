@@ -13,8 +13,17 @@ import { t } from '../i18n/i18n.js';
 const TRIPLE_BASE = { 1: 1000, 2: 200, 3: 300, 4: 400, 5: 500, 6: 600 };
 const SINGLE_SCORES = { 1: 100, 5: 50 };
 const STRAIGHT_SCORE = 1000;
-const THREE_PAIRS_SCORE = 1500;
-const TWO_TRIPLETS_SCORE = 2500;
+const THREE_PAIRS_SCORE = 1000;
+
+function getTwoTripletsScore(freq) {
+    let score = 0;
+    for (let val = 1; val <= 6; val++) {
+        if (freq[val] === 3) {
+            score += TRIPLE_BASE[val];
+        }
+    }
+    return score;
+}
 
 // ---- Utility ----
 
@@ -46,7 +55,7 @@ export function scoreSelection(selectedDice) {
         }
         const triplets = Object.values(remaining).filter(c => c === 3);
         if (triplets.length === 2) {
-            return TWO_TRIPLETS_SCORE;
+            return getTwoTripletsScore(remaining);
         }
     }
 
@@ -160,7 +169,10 @@ export function describeSelection(selectedDice) {
         const triplets = Object.values(remaining).filter(c => c === 3);
         if (triplets.length === 2) {
             const vals = Object.keys(remaining).filter(v => remaining[v] === 3);
-            return [{ name: t('scoring.twoTriples', { vals: vals.join(' ' + t('common.and') + ' ') }), score: TWO_TRIPLETS_SCORE }];
+            return [{
+                name: t('scoring.twoTriples', { vals: vals.join(' ' + t('common.and') + ' ') }),
+                score: getTwoTripletsScore(remaining)
+            }];
         }
     }
 
@@ -236,7 +248,7 @@ export function getAvailableCombinations(dice) {
         }
         const triplets = Object.values(freq).filter(c => c === 3);
         if (triplets.length === 2) {
-            combos.push({ name: t('scoring.twoTriplesShort'), score: TWO_TRIPLETS_SCORE, diceCount: 6 });
+            combos.push({ name: t('scoring.twoTriplesShort'), score: getTwoTripletsScore(freq), diceCount: 6 });
         }
     }
 
