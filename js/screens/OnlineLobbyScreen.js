@@ -45,8 +45,8 @@ export class OnlineLobbyScreen {
         const roomStatus = screen.querySelector('#onlineRoomStatus');
         const membersEl = screen.querySelector('#onlineMembers');
 
-        leaveBtn.addEventListener('click', () => {
-            this.onlineSession.leaveRoom(this.roomCode, this.userId);
+        leaveBtn.addEventListener('click', async () => {
+            await this.onlineSession.leaveRoom(this.roomCode, this.userId);
             this.onBackHome();
         });
 
@@ -59,15 +59,20 @@ export class OnlineLobbyScreen {
             }
         });
 
-        readyBtn.addEventListener('click', () => {
-            const room = this.onlineSession.getRoom(this.roomCode);
+        readyBtn.addEventListener('click', async () => {
+            const room = await this.onlineSession.getRoom(this.roomCode);
             const self = room?.members?.find(m => m.id === this.userId);
             if (!self) return;
-            this.onlineSession.setReady(this.roomCode, this.userId, !self.ready);
+            await this.onlineSession.setReady(this.roomCode, this.userId, !self.ready);
         });
 
-        startBtn.addEventListener('click', () => {
-            roomStatus.textContent = t('online.startSoon');
+        startBtn.addEventListener('click', async () => {
+            const result = await this.onlineSession.startRoom(this.roomCode, this.userId);
+            if (result?.error) {
+                roomStatus.textContent = t('online.startSoon');
+                return;
+            }
+            roomStatus.textContent = t('online.readyToStart');
         });
 
         this.unsubRoom = this.onlineSession.subscribeRoom(this.roomCode, (room) => {
@@ -81,7 +86,9 @@ export class OnlineLobbyScreen {
             const host = members.find(m => m.id === room.hostUserId);
             const enoughPlayers = members.length >= 2;
 
-            roomStatus.textContent = enoughPlayers
+            roomStatus.textContent = room.status === 'started'
+                ? t('online.startSoon')
+                : enoughPlayers
                 ? t('online.readyToStart')
                 : t('online.needMorePlayers');
 

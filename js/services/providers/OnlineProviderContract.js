@@ -20,6 +20,10 @@ export class OnlineProviderContract {
         throw new Error('Not implemented');
     }
 
+    startRoom(_roomCode, _userId) {
+        throw new Error('Not implemented');
+    }
+
     getRoom(_roomCode) {
         throw new Error('Not implemented');
     }

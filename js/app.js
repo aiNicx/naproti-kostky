@@ -107,8 +107,8 @@ class App {
         this.currentScreen.render();
     }
 
-    _handleCreateRoom(name) {
-        const result = onlineSession.createRoom(name);
+    async _handleCreateRoom(name) {
+        const result = await onlineSession.createRoom(name);
         if (result.error) {
             alert(t('online.errorGeneric'));
             return;
@@ -117,8 +117,8 @@ class App {
         this.showOnlineLobby({ roomCode: result.room.code, userId: result.member.id });
     }
 
-    _handleJoinRoom(name, roomCode) {
-        const result = onlineSession.joinRoom(name, roomCode);
+    async _handleJoinRoom(name, roomCode) {
+        const result = await onlineSession.joinRoom(name, roomCode);
         if (result.error === 'room_not_found') {
             alert(t('online.errorRoomNotFound'));
             return;

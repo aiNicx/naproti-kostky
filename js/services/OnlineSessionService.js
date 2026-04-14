@@ -4,41 +4,53 @@
    ======================================== */
 
 import { LocalOnlineProvider } from './providers/LocalOnlineProvider.js';
+import { ConvexOnlineProvider } from './providers/ConvexOnlineProvider.js';
+import { CONVEX_SITE_URL } from '../utils/constants.js';
 
 export class OnlineSessionService {
-    constructor(provider = new LocalOnlineProvider()) {
-        // Swap LocalOnlineProvider with a Convex-backed provider later.
-        this.provider = provider;
+    constructor(provider = null) {
+        this.provider = provider || this._createDefaultProvider();
     }
 
-    createRoom(userName) {
+    async createRoom(userName) {
         const normalizedName = this._normalizeName(userName);
         if (!normalizedName) return { error: 'name_required' };
-        return this.provider.createRoom(normalizedName);
+        return await this.provider.createRoom(normalizedName);
     }
 
-    joinRoom(userName, roomCode) {
+    async joinRoom(userName, roomCode) {
         const normalizedName = this._normalizeName(userName);
         if (!normalizedName) return { error: 'name_required' };
         const normalizedCode = this._normalizeRoomCode(roomCode);
         if (!/^[A-Z2-9]{6}$/.test(normalizedCode)) return { error: 'invalid_room_code' };
-        return this.provider.joinRoom(normalizedName, normalizedCode);
+        return await this.provider.joinRoom(normalizedName, normalizedCode);
     }
 
-    leaveRoom(roomCode, userId) {
-        return this.provider.leaveRoom(this._normalizeRoomCode(roomCode), userId);
+    async leaveRoom(roomCode, userId) {
+        return await this.provider.leaveRoom(this._normalizeRoomCode(roomCode), userId);
     }
 
-    setReady(roomCode, userId, ready) {
-        return this.provider.setReady(this._normalizeRoomCode(roomCode), userId, ready);
+    async setReady(roomCode, userId, ready) {
+        return await this.provider.setReady(this._normalizeRoomCode(roomCode), userId, ready);
     }
 
-    getRoom(roomCode) {
-        return this.provider.getRoom(this._normalizeRoomCode(roomCode));
+    async startRoom(roomCode, userId) {
+        return await this.provider.startRoom(this._normalizeRoomCode(roomCode), userId);
+    }
+
+    async getRoom(roomCode) {
+        return await this.provider.getRoom(this._normalizeRoomCode(roomCode));
     }
 
     subscribeRoom(roomCode, callback) {
         return this.provider.subscribeRoom(this._normalizeRoomCode(roomCode), callback);
+    }
+
+    _createDefaultProvider() {
+        if (CONVEX_SITE_URL) {
+            return new ConvexOnlineProvider({ siteUrl: CONVEX_SITE_URL });
+        }
+        return new LocalOnlineProvider();
     }
 
     _normalizeName(name) {

@@ -13,6 +13,11 @@ export const MIN_PLAYERS = 2;
 export const ONLINE_MIN_PLAYERS = 2;
 export const ONLINE_MAX_PLAYERS = 6;
 export const ONLINE_ROOM_CODE_LENGTH = 6;
+export const CONVEX_SITE_URL = (
+    globalThis.__NAPROTI_CONVEX_SITE_URL__
+    || globalThis.localStorage?.getItem('naprotiKostky_convexSiteUrl')
+    || 'https://secret-hamster-79.eu-west-1.convex.site'
+);
 
 export const STORAGE_KEYS = {
     ACTIVE_GAME: 'naprotiKostky_activeGame',

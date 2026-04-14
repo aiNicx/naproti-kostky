@@ -1,0 +1,24 @@
+{
+  "name": "naproti-kostky",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aiNicx/naproti-kostky.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/aiNicx/naproti-kostky/issues"
+  },
+  "homepage": "https://github.com/aiNicx/naproti-kostky#readme",
+  "dependencies": {
+    "convex": "^1.35.1"
+  }
+}

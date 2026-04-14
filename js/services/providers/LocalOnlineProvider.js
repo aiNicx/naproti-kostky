@@ -85,6 +85,21 @@ export class LocalOnlineProvider extends OnlineProviderContract {
         return { room };
     }
 
+    startRoom(roomCode, userId) {
+        const normalized = this._normalizeRoomCode(roomCode);
+        const rooms = this._getRoomsMap();
+        const room = rooms[normalized];
+        if (!room) return { error: 'room_not_found' };
+        if (room.hostUserId !== userId) return { error: 'forbidden' };
+        if ((room.members || []).length < 2) return { error: 'not_enough_players' };
+
+        room.status = 'started';
+        rooms[normalized] = room;
+        this._saveRoomsMap(rooms);
+        this._emit(normalized);
+        return { room };
+    }
+
     getRoom(roomCode) {
         const normalized = this._normalizeRoomCode(roomCode);
         const rooms = this._getRoomsMap();
