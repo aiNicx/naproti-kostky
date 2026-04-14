@@ -8,7 +8,9 @@
  * @module
  */
 
+import type * as auth from "../auth.js";
 import type * as http from "../http.js";
+import type * as onlineMatch from "../onlineMatch.js";
 import type * as onlineRooms from "../onlineRooms.js";
 
 import type {
@@ -18,7 +20,9 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  auth: typeof auth;
   http: typeof http;
+  onlineMatch: typeof onlineMatch;
   onlineRooms: typeof onlineRooms;
 }>;
 

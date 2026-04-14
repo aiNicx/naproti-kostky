@@ -13,10 +13,24 @@ export const MIN_PLAYERS = 2;
 export const ONLINE_MIN_PLAYERS = 2;
 export const ONLINE_MAX_PLAYERS = 6;
 export const ONLINE_ROOM_CODE_LENGTH = 6;
+export const DEFAULT_CONVEX_SITE_URL = 'https://secret-hamster-79.eu-west-1.convex.site';
+
+function normalizeConvexUrl(rawValue) {
+    const value = (rawValue || '').toString().trim();
+    if (!value) return '';
+    try {
+        const parsed = new URL(value);
+        if (!/^https?:$/.test(parsed.protocol)) return '';
+        return parsed.toString().replace(/\/$/, '');
+    } catch {
+        return '';
+    }
+}
+
 export const CONVEX_SITE_URL = (
-    globalThis.__NAPROTI_CONVEX_SITE_URL__
-    || globalThis.localStorage?.getItem('naprotiKostky_convexSiteUrl')
-    || 'https://secret-hamster-79.eu-west-1.convex.site'
+    normalizeConvexUrl(globalThis.__NAPROTI_CONVEX_SITE_URL__)
+    || normalizeConvexUrl(globalThis.localStorage?.getItem('naprotiKostky_convexSiteUrl'))
+    || DEFAULT_CONVEX_SITE_URL
 );
 
 export const STORAGE_KEYS = {
@@ -24,7 +38,9 @@ export const STORAGE_KEYS = {
     ACTIVE_GAMES: 'naprotiKostky_activeGames',
     MATCH_HISTORY: 'naprotiKostky_matchHistory',
     PLAYER_PROFILES: 'naprotiKostky_playerProfiles',
-    LANGUAGE: 'naprotiKostky_language'
+    LANGUAGE: 'naprotiKostky_language',
+    AUTH_TOKEN: 'naprotiKostky_authToken',
+    CONVEX_SITE_URL: 'naprotiKostky_convexSiteUrl'
 };
 
 export const CONFETTI_COLORS = [

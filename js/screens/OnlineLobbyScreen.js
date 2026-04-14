@@ -4,15 +4,18 @@
    ======================================== */
 
 import { t } from '../i18n/i18n.js';
+import { onlineErrorToKey } from '../services/onlineErrors.js';
 
 export class OnlineLobbyScreen {
-    constructor({ container, roomCode, userId, onlineSession, onBackHome }) {
+    constructor({ container, roomCode, userId, onlineSession, onBackHome, onMatchStarted = null }) {
         this.container = container;
         this.roomCode = roomCode;
         this.userId = userId;
         this.onlineSession = onlineSession;
         this.onBackHome = onBackHome;
+        this.onMatchStarted = onMatchStarted;
         this.unsubRoom = null;
+        this.matchTransitioned = false;
     }
 
     render() {
@@ -69,10 +72,14 @@ export class OnlineLobbyScreen {
         startBtn.addEventListener('click', async () => {
             const result = await this.onlineSession.startRoom(this.roomCode, this.userId);
             if (result?.error) {
-                roomStatus.textContent = t('online.startSoon');
+                roomStatus.textContent = t(onlineErrorToKey(result.error));
                 return;
             }
-            roomStatus.textContent = t('online.readyToStart');
+            roomStatus.textContent = t('online.gameStarted');
+            if (this.onMatchStarted && !this.matchTransitioned) {
+                this.matchTransitioned = true;
+                this.onMatchStarted({ roomCode: this.roomCode, userId: this.userId });
+            }
         });
 
         this.unsubRoom = this.onlineSession.subscribeRoom(this.roomCode, (room) => {
@@ -85,15 +92,22 @@ export class OnlineLobbyScreen {
             const self = members.find(m => m.id === this.userId);
             const host = members.find(m => m.id === room.hostUserId);
             const enoughPlayers = members.length >= 2;
+            const allReady = enoughPlayers && members.every(m => m.ready);
+            const isHost = room.hostUserId === this.userId;
 
             roomStatus.textContent = room.status === 'started'
-                ? t('online.startSoon')
+                ? t('online.gameStarted')
                 : enoughPlayers
                 ? t('online.readyToStart')
                 : t('online.needMorePlayers');
 
+            if (room.status === 'started' && this.onMatchStarted && !this.matchTransitioned) {
+                this.matchTransitioned = true;
+                this.onMatchStarted({ roomCode: this.roomCode, userId: this.userId });
+            }
+
             readyBtn.textContent = self?.ready ? t('online.markNotReady') : t('online.markReady');
-            startBtn.disabled = !enoughPlayers;
+            startBtn.disabled = !isHost || !allReady || room.status === 'started';
 
             membersEl.innerHTML = members.map(member => `
                 <div class="online-member-row">

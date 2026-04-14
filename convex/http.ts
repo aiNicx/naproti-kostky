@@ -3,23 +3,21 @@ import { httpAction } from "./_generated/server";
 import { api } from "./_generated/api";
 
 const http = httpRouter();
+const CORS_HEADERS = {
+  "Content-Type": "application/json",
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Allow-Methods": "POST,OPTIONS",
+};
 
 function jsonResponse(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: {
-      "Content-Type": "application/json",
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "Content-Type",
-      "Access-Control-Allow-Methods": "POST,OPTIONS",
-    },
+    headers: CORS_HEADERS,
   });
 }
 
 async function parseBody(request: Request) {
-  if (request.method === "OPTIONS") {
-    return { ok: false as const, response: jsonResponse({}, 204) };
-  }
   if (request.method !== "POST") {
     return { ok: false as const, response: jsonResponse({ error: "method_not_allowed" }, 405) };
   }
@@ -32,18 +30,103 @@ async function parseBody(request: Request) {
   }
 }
 
+function getTokenFromRequest(request: Request, body: any) {
+  const authHeader = request.headers.get("authorization") || "";
+  if (authHeader.startsWith("Bearer ")) {
+    return authHeader.slice("Bearer ".length).trim();
+  }
+  return String(body?.token || "");
+}
+
+async function requireUser(ctx: any, request: Request, body: any) {
+  const token = getTokenFromRequest(request, body);
+  const user = await ctx.runQuery(api.auth.me, { token });
+  if (!user) return null;
+  return { token, user };
+}
+
+function addOptionsRoute(path: string) {
+  http.route({
+    path,
+    method: "OPTIONS",
+    handler: httpAction(async () => new Response(null, { status: 204, headers: CORS_HEADERS })),
+  });
+}
+
+http.route({
+  path: "/auth/signup",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const parsed = await parseBody(request);
+    if (!parsed.ok) return parsed.response;
+    const result = await ctx.runMutation(api.auth.signup, {
+      email: String(parsed.body?.email ?? ""),
+      password: String(parsed.body?.password ?? ""),
+      displayName: String(parsed.body?.displayName ?? ""),
+    });
+    return jsonResponse(result, result?.error ? 400 : 200);
+  }),
+});
+addOptionsRoute("/auth/signup");
+
+http.route({
+  path: "/auth/login",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const parsed = await parseBody(request);
+    if (!parsed.ok) return parsed.response;
+    const result = await ctx.runMutation(api.auth.login, {
+      email: String(parsed.body?.email ?? ""),
+      password: String(parsed.body?.password ?? ""),
+    });
+    return jsonResponse(result, result?.error ? 401 : 200);
+  }),
+});
+addOptionsRoute("/auth/login");
+
+http.route({
+  path: "/auth/logout",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const parsed = await parseBody(request);
+    if (!parsed.ok) return parsed.response;
+    const token = getTokenFromRequest(request, parsed.body);
+    const result = await ctx.runMutation(api.auth.logout, { token });
+    return jsonResponse(result);
+  }),
+});
+addOptionsRoute("/auth/logout");
+
+http.route({
+  path: "/auth/me",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const parsed = await parseBody(request);
+    if (!parsed.ok) return parsed.response;
+    const token = getTokenFromRequest(request, parsed.body);
+    const user = await ctx.runQuery(api.auth.me, { token });
+    if (!user) return jsonResponse({ error: "unauthorized" }, 401);
+    return jsonResponse({ user });
+  }),
+});
+addOptionsRoute("/auth/me");
+
 http.route({
   path: "/online/create-room",
   method: "POST",
   handler: httpAction(async (ctx, request) => {
     const parsed = await parseBody(request);
     if (!parsed.ok) return parsed.response;
+    const auth = await requireUser(ctx, request, parsed.body);
+    if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
     const result = await ctx.runMutation(api.onlineRooms.createRoom, {
-      userName: String(parsed.body?.userName ?? ""),
+      userId: String(auth.user.id),
+      userName: String(parsed.body?.userName ?? auth.user.displayName ?? ""),
     });
     return jsonResponse(result);
   }),
 });
+addOptionsRoute("/online/create-room");
 
 http.route({
   path: "/online/join-room",
@@ -51,13 +134,17 @@ http.route({
   handler: httpAction(async (ctx, request) => {
     const parsed = await parseBody(request);
     if (!parsed.ok) return parsed.response;
+    const auth = await requireUser(ctx, request, parsed.body);
+    if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
     const result = await ctx.runMutation(api.onlineRooms.joinRoom, {
-      userName: String(parsed.body?.userName ?? ""),
+      userId: String(auth.user.id),
+      userName: String(parsed.body?.userName ?? auth.user.displayName ?? ""),
       roomCode: String(parsed.body?.roomCode ?? ""),
     });
     return jsonResponse(result);
   }),
 });
+addOptionsRoute("/online/join-room");
 
 http.route({
   path: "/online/leave-room",
@@ -65,13 +152,16 @@ http.route({
   handler: httpAction(async (ctx, request) => {
     const parsed = await parseBody(request);
     if (!parsed.ok) return parsed.response;
+    const auth = await requireUser(ctx, request, parsed.body);
+    if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
     const result = await ctx.runMutation(api.onlineRooms.leaveRoom, {
       roomCode: String(parsed.body?.roomCode ?? ""),
-      userId: String(parsed.body?.userId ?? ""),
+      userId: String(auth.user.id),
     });
     return jsonResponse(result);
   }),
 });
+addOptionsRoute("/online/leave-room");
 
 http.route({
   path: "/online/set-ready",
@@ -79,14 +169,17 @@ http.route({
   handler: httpAction(async (ctx, request) => {
     const parsed = await parseBody(request);
     if (!parsed.ok) return parsed.response;
+    const auth = await requireUser(ctx, request, parsed.body);
+    if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
     const result = await ctx.runMutation(api.onlineRooms.setReady, {
       roomCode: String(parsed.body?.roomCode ?? ""),
-      userId: String(parsed.body?.userId ?? ""),
+      userId: String(auth.user.id),
       ready: Boolean(parsed.body?.ready),
     });
     return jsonResponse(result);
   }),
 });
+addOptionsRoute("/online/set-ready");
 
 http.route({
   path: "/online/start-room",
@@ -94,13 +187,16 @@ http.route({
   handler: httpAction(async (ctx, request) => {
     const parsed = await parseBody(request);
     if (!parsed.ok) return parsed.response;
+    const auth = await requireUser(ctx, request, parsed.body);
+    if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
     const result = await ctx.runMutation(api.onlineRooms.startRoom, {
       roomCode: String(parsed.body?.roomCode ?? ""),
-      userId: String(parsed.body?.userId ?? ""),
+      userId: String(auth.user.id),
     });
     return jsonResponse(result);
   }),
 });
+addOptionsRoute("/online/start-room");
 
 http.route({
   path: "/online/get-room",
@@ -114,5 +210,141 @@ http.route({
     return jsonResponse(room);
   }),
 });
+addOptionsRoute("/online/get-room");
+
+http.route({
+  path: "/online/my-rooms",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const parsed = await parseBody(request);
+    if (!parsed.ok) return parsed.response;
+    const auth = await requireUser(ctx, request, parsed.body);
+    if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const rooms = await ctx.runQuery(api.onlineRooms.listUserReconnectRooms, {
+      userId: String(auth.user.id),
+    });
+    return jsonResponse({ rooms });
+  }),
+});
+addOptionsRoute("/online/my-rooms");
+
+http.route({
+  path: "/online/match/create",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const parsed = await parseBody(request);
+    if (!parsed.ok) return parsed.response;
+    const auth = await requireUser(ctx, request, parsed.body);
+    if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const result = await ctx.runMutation(api.onlineMatch.createMatchFromRoom, {
+      roomCode: String(parsed.body?.roomCode ?? ""),
+      userId: String(auth.user.id),
+    });
+    return jsonResponse(result);
+  }),
+});
+addOptionsRoute("/online/match/create");
+
+http.route({
+  path: "/online/match/get",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const parsed = await parseBody(request);
+    if (!parsed.ok) return parsed.response;
+    const auth = await requireUser(ctx, request, parsed.body);
+    if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const result = await ctx.runQuery(api.onlineMatch.getMatch, {
+      roomCode: String(parsed.body?.roomCode ?? ""),
+    });
+    return jsonResponse(result);
+  }),
+});
+addOptionsRoute("/online/match/get");
+
+http.route({
+  path: "/online/match/roll",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const parsed = await parseBody(request);
+    if (!parsed.ok) return parsed.response;
+    const auth = await requireUser(ctx, request, parsed.body);
+    if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const result = await ctx.runMutation(api.onlineMatch.roll, {
+      roomCode: String(parsed.body?.roomCode ?? ""),
+      userId: String(auth.user.id),
+    });
+    return jsonResponse(result);
+  }),
+});
+addOptionsRoute("/online/match/roll");
+
+http.route({
+  path: "/online/match/toggle-select",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const parsed = await parseBody(request);
+    if (!parsed.ok) return parsed.response;
+    const auth = await requireUser(ctx, request, parsed.body);
+    if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const result = await ctx.runMutation(api.onlineMatch.toggleSelect, {
+      roomCode: String(parsed.body?.roomCode ?? ""),
+      userId: String(auth.user.id),
+      diceIndex: Number(parsed.body?.diceIndex ?? -1),
+    });
+    return jsonResponse(result);
+  }),
+});
+addOptionsRoute("/online/match/toggle-select");
+
+http.route({
+  path: "/online/match/confirm",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const parsed = await parseBody(request);
+    if (!parsed.ok) return parsed.response;
+    const auth = await requireUser(ctx, request, parsed.body);
+    if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const result = await ctx.runMutation(api.onlineMatch.confirmSelection, {
+      roomCode: String(parsed.body?.roomCode ?? ""),
+      userId: String(auth.user.id),
+    });
+    return jsonResponse(result);
+  }),
+});
+addOptionsRoute("/online/match/confirm");
+
+http.route({
+  path: "/online/match/straight",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const parsed = await parseBody(request);
+    if (!parsed.ok) return parsed.response;
+    const auth = await requireUser(ctx, request, parsed.body);
+    if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const result = await ctx.runMutation(api.onlineMatch.attemptStraight, {
+      roomCode: String(parsed.body?.roomCode ?? ""),
+      userId: String(auth.user.id),
+    });
+    return jsonResponse(result);
+  }),
+});
+addOptionsRoute("/online/match/straight");
+
+http.route({
+  path: "/online/match/bank",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const parsed = await parseBody(request);
+    if (!parsed.ok) return parsed.response;
+    const auth = await requireUser(ctx, request, parsed.body);
+    if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const result = await ctx.runMutation(api.onlineMatch.bank, {
+      roomCode: String(parsed.body?.roomCode ?? ""),
+      userId: String(auth.user.id),
+    });
+    return jsonResponse(result);
+  }),
+});
+addOptionsRoute("/online/match/bank");
 
 export default http;

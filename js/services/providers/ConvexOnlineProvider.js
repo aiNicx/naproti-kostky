@@ -4,6 +4,8 @@
    ======================================== */
 
 import { OnlineProviderContract } from './OnlineProviderContract.js';
+import { authService } from '../AuthService.js';
+import { DEFAULT_CONVEX_SITE_URL, STORAGE_KEYS } from '../../utils/constants.js';
 
 export class ConvexOnlineProvider extends OnlineProviderContract {
     constructor({ siteUrl }) {
@@ -11,6 +13,7 @@ export class ConvexOnlineProvider extends OnlineProviderContract {
         this.siteUrl = (siteUrl || '').replace(/\/$/, '');
         this.subscribers = new Map();
         this.pollTimers = new Map();
+        this.inFlightPoll = new Set();
     }
 
     async createRoom(userName) {
@@ -35,6 +38,12 @@ export class ConvexOnlineProvider extends OnlineProviderContract {
 
     async getRoom(roomCode) {
         return this._post('/online/get-room', { roomCode });
+    }
+
+    async listReconnectableRooms() {
+        const result = await this._post('/online/my-rooms', {});
+        if (result?.error) return result;
+        return Array.isArray(result?.rooms) ? result.rooms : [];
     }
 
     subscribeRoom(roomCode, callback) {
@@ -67,11 +76,16 @@ export class ConvexOnlineProvider extends OnlineProviderContract {
         const tick = async () => {
             const set = this.subscribers.get(roomCode);
             if (!set || set.size === 0) return;
+            if (this.inFlightPoll.has(roomCode)) return;
+
+            this.inFlightPoll.add(roomCode);
             try {
                 const room = await this.getRoom(roomCode);
                 set.forEach(cb => cb(room));
             } catch {
                 set.forEach(cb => cb(null));
+            } finally {
+                this.inFlightPoll.delete(roomCode);
             }
         };
 
@@ -85,18 +99,52 @@ export class ConvexOnlineProvider extends OnlineProviderContract {
 
     async _post(path, payload) {
         if (!this.siteUrl) return { error: 'convex_not_configured' };
+        const primary = await this._postToBase(this.siteUrl, path, payload);
+        if (primary?.error !== 'network_error') return primary;
 
-        const response = await fetch(`${this.siteUrl}${path}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload || {})
-        });
+        const fallbackBase = (DEFAULT_CONVEX_SITE_URL || '').replace(/\/$/, '');
+        if (!fallbackBase || fallbackBase === this.siteUrl) return primary;
 
-        if (!response.ok) {
+        const fallback = await this._postToBase(fallbackBase, path, payload);
+        if (fallback?.error) return fallback;
+
+        this.siteUrl = fallbackBase;
+        this._persistSiteUrl(this.siteUrl);
+        return fallback;
+    }
+
+    async _postToBase(baseUrl, payloadPath, payload) {
+        let response;
+        try {
+            const token = authService.getToken();
+            response = await fetch(`${baseUrl}${payloadPath}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {})
+                },
+                body: JSON.stringify(payload || {})
+            });
+        } catch {
             return { error: 'network_error' };
         }
 
-        return response.json();
+        try {
+            const data = await response.json();
+            if (response.ok || data?.error) return data;
+            return { error: 'network_error' };
+        } catch {
+            return { error: 'network_error' };
+        }
+    }
+
+    _persistSiteUrl(siteUrl) {
+        try {
+            if (!siteUrl) localStorage.removeItem(STORAGE_KEYS.CONVEX_SITE_URL);
+            else localStorage.setItem(STORAGE_KEYS.CONVEX_SITE_URL, siteUrl);
+        } catch {
+            // Ignore storage errors for private mode.
+        }
     }
 }
 

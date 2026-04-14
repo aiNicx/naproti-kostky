@@ -28,6 +28,10 @@ export class OnlineProviderContract {
         throw new Error('Not implemented');
     }
 
+    listReconnectableRooms() {
+        throw new Error('Not implemented');
+    }
+
     subscribeRoom(_roomCode, _callback) {
         throw new Error('Not implemented');
     }
