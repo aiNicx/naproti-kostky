@@ -4,15 +4,18 @@
    ======================================== */
 
 export class Menu {
-    constructor({ items = [], onItemClick = () => {} }) {
+    constructor({ items = [], onItemClick = () => {}, footerHTML = '' }) {
         this.items = items;
         this.onItemClick = onItemClick;
+        this.footerHTML = footerHTML;
         this.isOpen = false;
         this.el = null;
         this.overlay = null;
     }
 
     render(container) {
+        this.container = container;
+
         this.overlay = document.createElement('div');
         this.overlay.className = 'menu-overlay';
         this.overlay.addEventListener('click', () => this.close());
@@ -30,6 +33,7 @@ export class Menu {
                     ${item.label}
                 </div>
             `).join('')}
+            ${this.footerHTML ? `<div class="menu-footer">${this.footerHTML}</div>` : ''}
         `;
 
         this.el.querySelector('.close-menu').addEventListener('click', () => this.close());

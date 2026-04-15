@@ -108,6 +108,30 @@
     transform: translateY(-2px);
 }
 
+.home-mode-buttons {
+    display: grid;
+    gap: 10px;
+}
+
+.home-online-btn {
+    background: rgba(62, 39, 35, 0.85);
+    color: var(--light);
+    font-size: 1.05rem;
+    font-weight: 800;
+    padding: 16px;
+    border: 1px solid rgba(212, 160, 23, 0.35);
+    border-radius: var(--radius-lg);
+    width: 100%;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    box-shadow: var(--shadow-lg);
+}
+
+.home-online-btn:hover {
+    border-color: rgba(212, 160, 23, 0.8);
+    transform: translateY(-2px);
+}
+
 /* Resume Section */
 .resume-section {
     margin-bottom: 20px;
@@ -271,4 +295,151 @@
     color: rgba(255,248,225,0.4);
     font-size: 0.9rem;
     padding: 20px;
+}
+
+/* Online flow */
+.online-entry-screen,
+.online-lobby-screen {
+    max-width: 640px;
+    margin: 0 auto;
+}
+
+.online-subtitle {
+    text-align: center;
+    color: rgba(255,248,225,0.72);
+    margin: 0 0 18px;
+}
+
+.online-form-card,
+.online-lobby-card {
+    background: rgba(62, 39, 35, 0.85);
+    border: 1px solid rgba(212, 160, 23, 0.2);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    box-shadow: var(--shadow-lg);
+}
+
+.online-label {
+    display: block;
+    color: rgba(255,248,225,0.85);
+    font-size: 0.85rem;
+    margin: 10px 0 6px;
+}
+
+.online-input {
+    width: 100%;
+    padding: 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(212, 160, 23, 0.25);
+    background: rgba(0,0,0,0.2);
+    color: var(--light);
+    font-size: 1rem;
+}
+
+.online-input.code {
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-weight: 700;
+}
+
+.online-actions,
+.online-lobby-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.online-error {
+    min-height: 18px;
+    margin: 12px 0 0;
+    color: #ff8a80;
+    font-size: 0.85rem;
+}
+
+.online-room-code-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.online-room-code-wrap strong {
+    background: rgba(212, 160, 23, 0.2);
+    border: 1px solid rgba(212, 160, 23, 0.4);
+    border-radius: var(--radius-sm);
+    padding: 4px 10px;
+    letter-spacing: 2px;
+}
+
+.online-status {
+    margin-bottom: 10px;
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.online-members {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.online-member-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    background: rgba(0,0,0,0.18);
+    border: 1px solid rgba(212, 160, 23, 0.12);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+}
+
+.online-ready.yes {
+    color: #8bc34a;
+}
+
+.online-ready.no {
+    color: rgba(255,248,225,0.7);
+}
+
+.online-badge {
+    margin-left: 6px;
+    font-size: 0.72rem;
+    color: rgba(255,248,225,0.8);
+}
+
+.online-badge.host {
+    color: var(--primary);
+}
+
+.online-hint {
+    margin-top: 12px;
+    color: rgba(255,248,225,0.65);
+    font-size: 0.84rem;
+}
+
+@media (min-width: 640px) {
+    .home-mode-buttons {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .online-actions,
+    .online-lobby-actions {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 420px) {
+    .home-play-btn,
+    .home-online-btn {
+        font-size: 1rem;
+        padding: 14px;
+    }
+
+    .online-form-card,
+    .online-lobby-card {
+        padding: 12px;
+    }
 }

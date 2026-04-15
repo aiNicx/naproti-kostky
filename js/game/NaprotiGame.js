@@ -15,19 +15,39 @@ import { gameHistory } from '../services/GameHistoryService.js';
 import { ConfettiEffect } from '../components/ConfettiEffect.js';
 import { Modal } from '../components/Modal.js';
 import { Menu } from '../components/Menu.js';
-import { t } from '../i18n/i18n.js';
+import { t, getLang, setLang, onLangChange } from '../i18n/i18n.js';
+import { onlineErrorToKey } from '../services/onlineErrors.js';
+import { PLAYER_COLORS } from '../utils/constants.js';
+import {
+    TARGET_SCORE,
+    MIN_SCORE_3RD_ROLL,
+    STRAIGHT_SCORE
+} from '../../shared/naprotiRules.js';
 
-const TARGET_SCORE = 10000;
-const MIN_SCORE_3RD_ROLL = 350;
-const STRAIGHT_SCORE = 1000;
+const LANGUAGES = [
+    { code: 'it', label: 'IT' },
+    { code: 'cs', label: 'CS' },
+    { code: 'en', label: 'EN' }
+];
 
 export class NaprotiGame {
-    constructor({ container, players, onExit, savedState = null }) {
+    constructor({ container, players, onExit, savedState = null, onlineAdapter = null }) {
         this.container = container;
         this.onExit = onExit;
         this.gameStartTime = Date.now();
         this.gameId = savedState?.gameId || this._generateGameId();
         this.confetti = new ConfettiEffect();
+        this.onlineAdapter = onlineAdapter;
+        this.onlineUserId = this.onlineAdapter ? this.onlineAdapter.getCurrentUserId() : null;
+        this.onlineRoomCode = this.onlineAdapter ? this.onlineAdapter.getRoomCode() : null;
+        this.onlineMatchState = null;
+        this.onlineUnsubState = null;
+        this.lastOnlineEvent = null;
+        this.didShowOnlineWinner = false;
+        this._isDestroyed = false;
+        this.onlinePendingActions = 0;
+        this.onlineActionQueue = Promise.resolve();
+        this.onlineNetworkDegraded = false;
 
         // Players
         this.players = players.map((p, i) => ({
@@ -76,9 +96,185 @@ export class NaprotiGame {
         // Restore or start fresh
         if (savedState) {
             this._restoreState(savedState);
+        } else if (this._isOnlineMode()) {
+            this._initOnlineMatch();
         } else {
             this._startTurn();
         }
+    }
+
+    _isOnlineMode() {
+        return !!this.onlineAdapter;
+    }
+
+    _isMyOnlineTurn() {
+        if (!this._isOnlineMode()) return true;
+        if (!this.onlineMatchState) return false;
+        const current = this.onlineMatchState.players?.[this.onlineMatchState.currentPlayerIndex];
+        return current?.userId === this.onlineUserId;
+    }
+
+    _getPlayerColor(index) {
+        return this.players[index]?.color || PLAYER_COLORS[index % PLAYER_COLORS.length];
+    }
+
+    _initOnlineMatch() {
+        this.turnState = 'rolling';
+        this._setHint(t('online.loadingRoom'));
+        this.onlineUnsubState = this.onlineAdapter.onStateChange((match) => {
+            this._applyOnlineState(match);
+        });
+        this.onlineAdapter.initialize().then((result) => {
+            if (this._isDestroyed) return;
+            if (result?.error) {
+                this._setHint(t(onlineErrorToKey(result.error)));
+            }
+        });
+    }
+
+    _queueOnlineAction(action, { showError = true } = {}) {
+        if (!this._isOnlineMode()) return Promise.resolve(null);
+
+        this.onlineActionQueue = this.onlineActionQueue
+            .catch(() => null)
+            .then(async () => {
+                if (this._isDestroyed) return null;
+                this.onlinePendingActions += 1;
+                this._updateActionButtons();
+                this._setHint(t('online.loadingRoom'));
+                try {
+                    const result = await action();
+                    if (showError && result?.error) {
+                        this._setHint(t(onlineErrorToKey(result.error)));
+                    }
+                    if (!result?.error) {
+                        this.onlineNetworkDegraded = false;
+                    }
+                    // Apply server-confirmed state immediately to avoid waiting for next poll tick.
+                    if (!result?.error && result?.match) {
+                        this._applyOnlineState(result.match);
+                    }
+                    return result;
+                } catch {
+                    this.onlineNetworkDegraded = true;
+                    if (showError) {
+                        this._setHint(t('online.errorNetwork'));
+                    }
+                    return { error: 'network_error' };
+                } finally {
+                    this.onlinePendingActions = Math.max(0, this.onlinePendingActions - 1);
+                    if (!this._isDestroyed) {
+                        this._updateActionButtons();
+                    }
+                }
+            });
+
+        return this.onlineActionQueue;
+    }
+
+    _applyOnlineState(match) {
+        if (!match) return;
+        this.onlineNetworkDegraded = false;
+        this.onlineMatchState = match;
+        this.players = (match.players || []).map((player, index) => ({
+            id: index,
+            userId: player.userId,
+            name: player.name,
+            color: this._getPlayerColor(index),
+            totalScore: player.totalScore || 0
+        }));
+        this.currentPlayerIndex = match.currentPlayerIndex || 0;
+        this.turnScore = match.turnScore || 0;
+        this.rollCount = match.rollCount || 0;
+        this.setAsideDice = new Set(match.setAsideIndices || []);
+        this.selectedDice = new Set(match.selectedIndices || []);
+        this.turnState = match.turnState || 'idle';
+        this.straightAttemptData = typeof match.straightAttemptMissing === 'number'
+            ? { possible: true, missingValue: match.straightAttemptMissing }
+            : null;
+        this.finalRound = !!match.finalRound;
+        this.finalRoundTriggerPlayer = match.finalRoundTriggerPlayer ?? -1;
+        this.playersHadFinalTurn = new Set(match.playersHadFinalTurn || []);
+        this.diceEngine.values = [...(match.diceValues || [1, 1, 1, 1, 1, 1])];
+        this.diceEngine.held = new Array(6).fill(false);
+        this.diceEngine.emit('reset', {});
+
+        if (match.lastEvent !== this.lastOnlineEvent) {
+            this.lastOnlineEvent = match.lastEvent;
+            if (match.lastEvent === 'hot_dice') {
+                this._showEventOverlay('game-hotdice-overlay', t('game.hotDiceTitle'), t('game.hotDiceSub'));
+            } else if (match.lastEvent === 'farkle') {
+                this._showEventOverlay('game-farkle-overlay', t('game.farkleTitle'), t('game.farkleSub'));
+            } else if (match.lastEvent === 'forced_farkle') {
+                this._showEventOverlay('game-farkle-overlay', t('game.farkleTitle'), t('game.farkle350Sub'));
+            }
+        }
+
+        this._updateUI();
+        this._setHint(this._hintForCurrentState());
+
+        if (match.status === 'finished' && !this.didShowOnlineWinner) {
+            this.didShowOnlineWinner = true;
+            this._renderOnlineWinner(match);
+        }
+    }
+
+    _hintForCurrentState() {
+        if (this.onlineNetworkDegraded) {
+            return t('online.errorNetwork');
+        }
+        if (this._isOnlineMode() && !this._isMyOnlineTurn()) {
+            const current = this.players[this.currentPlayerIndex];
+            return `${t('online.currentTurn')}: ${current?.name || '-'}`;
+        }
+        const hints = {
+            idle: t('game.hintStart'),
+            selecting: t('game.hintSelect'),
+            confirmed: t('game.hintBankOrRoll'),
+            farkle: t('game.farkleTitle'),
+            rolling: t('game.hintRolling'),
+            straightAttempt: t('game.hintRolling')
+        };
+        return hints[this.turnState] || '';
+    }
+
+    _showEventOverlay(className, title, subtitle) {
+        if (!this.container) return;
+        const isHotDice = className === 'game-hotdice-overlay';
+        const titleClass = isHotDice ? 'game-hotdice-text' : 'game-farkle-text';
+        const subtitleClass = isHotDice ? 'game-hotdice-sub' : 'game-farkle-sub';
+        const overlay = document.createElement('div');
+        overlay.className = className;
+        overlay.innerHTML = `
+            <div class="${titleClass}">${title}</div>
+            <div class="${subtitleClass}">${subtitle}</div>
+        `;
+        this.container.appendChild(overlay);
+        setTimeout(() => overlay.remove(), 1600);
+    }
+
+    _renderOnlineWinner(match) {
+        const players = this.players;
+        const winnerIds = match.winnerUserIds || (match.winnerUserId ? [match.winnerUserId] : []);
+        const winners = players.filter((player) => winnerIds.includes(player.userId));
+        const maxScore = Math.max(...players.map((player) => player.totalScore), 0);
+        const winnerName = winners.length > 1 ? `${t('common.draw')}!` : (winners[0]?.name || '-');
+        const winnerColor = winners.length === 1 ? winners[0].color : 'var(--primary)';
+
+        this.winnerModal.setContent(`
+            <div class="winner-title">${t('game.winnerTitle')}</div>
+            <div class="winner-name" style="color: ${winnerColor}">${winnerName}</div>
+            <div class="winner-score">${maxScore}</div>
+            <div style="font-size: 0.85rem; color: rgba(255,248,225,0.5); margin-bottom: 15px;">${t('common.points')}</div>
+            <button class="btn btn-secondary" id="goHomeBtn" style="margin-top:8px;">${t('game.goHome')}</button>
+        `);
+        this.winnerModal.show();
+        this.winnerModal.contentEl.querySelector('#goHomeBtn').addEventListener('click', () => {
+            this.winnerModal.hide();
+            this.destroy();
+            this.onExit();
+        });
+        this.confetti.fire();
     }
 
     // ---- Build UI ----
@@ -118,16 +314,7 @@ export class NaprotiGame {
         this.container.appendChild(wrapper);
 
         // Menu
-        this.menu = new Menu({
-            items: [
-                { id: 'rules', label: t('game.menuRules') },
-                { id: 'history', label: t('game.menuHistory') },
-                { id: 'newGame', label: t('game.menuNewGame') },
-                { id: 'home', label: t('game.menuHome'), danger: true }
-            ],
-            onItemClick: (id) => this._handleMenuAction(id)
-        });
-        this.menu.render(this.container);
+        this._buildMenu();
 
         // Rules Modal
         this.rulesModal = new Modal({ id: 'rulesModal' });
@@ -184,6 +371,92 @@ export class NaprotiGame {
         this.rulesModal.contentEl.addEventListener('click', (e) => {
             if (e.target.id === 'closeRulesBtn') this.rulesModal.hide();
         });
+
+        // Language change listener
+        this._unsubLang = onLangChange(() => this._refreshLanguage());
+    }
+
+    // ---- Menu Builder ----
+
+    _buildMenu() {
+        if (this.menu) this.menu.destroy();
+
+        this.menu = new Menu({
+            items: [
+                { id: 'rules', label: t('game.menuRules') },
+                { id: 'history', label: t('game.menuHistory') },
+                ...(!this._isOnlineMode() ? [{ id: 'newGame', label: t('game.menuNewGame') }] : []),
+                { id: 'home', label: t('game.menuHome'), danger: true }
+            ],
+            footerHTML: this._buildLangFooterHTML(),
+            onItemClick: (id) => this._handleMenuAction(id)
+        });
+        this.menu.render(this.container);
+
+        // Wire language buttons inside the menu footer
+        this.menu.el.querySelectorAll('.lang-btn').forEach(btn => {
+            btn.addEventListener('click', () => setLang(btn.dataset.lang));
+        });
+    }
+
+    _buildLangFooterHTML() {
+        const currentLang = getLang();
+        return `
+            <div class="lang-selector">
+                ${LANGUAGES.map(l =>
+                    `<button class="lang-btn ${l.code === currentLang ? 'active' : ''}" data-lang="${l.code}">${l.label}</button>`
+                ).join('')}
+            </div>
+        `;
+    }
+
+    // ---- Language Refresh ----
+
+    _refreshLanguage() {
+        // Rebuild menu with updated labels and lang selector
+        this._buildMenu();
+
+        // Update header title
+        const h1 = this.container.querySelector('h1');
+        if (h1) h1.textContent = t('game.headerTitle');
+
+        // Update rules modal content
+        this._refreshRulesModal();
+
+        // Update dynamic UI parts
+        this._updateActionButtons();
+        this._updateTurnInfo();
+        this._updateScoringHints();
+
+        // Re-set hint based on current turn state
+        this._setHint(this._hintForCurrentState());
+    }
+
+    _refreshRulesModal() {
+        this.rulesModal.setContent(`
+            <div class="winner-title" style="font-size: 1.5rem;">${t('game.rulesTitle')}</div>
+            <div style="text-align: left; font-size: 0.85rem; line-height: 1.6; margin: 20px 0; max-height: 55vh; overflow-y: auto; color: var(--light-mid);">
+                <strong style="color: var(--primary);">${t('game.rulesObjectiveTitle')}</strong><br>
+                ${t('game.rulesObjective')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rulesTurnTitle')}</strong><br>
+                ${t('game.rulesTurn1')}<br>
+                ${t('game.rulesTurn2')}<br>
+                ${t('game.rulesTurn3')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rulesFarkleTitle')}</strong><br>
+                ${t('game.rulesFarkle')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rulesHotDiceTitle')}</strong><br>
+                ${t('game.rulesHotDice')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rules350Title')}</strong><br>
+                ${t('game.rules350')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rulesScoringTitle')}</strong><br>
+                ${t('game.rulesScoring')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rulesPartialTitle')}</strong><br>
+                ${t('game.rulesPartial')}<br><br>
+                <strong style="color: var(--primary);">${t('game.rulesEndTitle')}</strong><br>
+                ${t('game.rulesEnd')}
+            </div>
+            <button class="btn btn-primary" id="closeRulesBtn">${t('game.rulesClose')}</button>
+        `);
     }
 
     // ---- Dice Click Override ----
@@ -198,6 +471,11 @@ export class NaprotiGame {
     }
 
     _onDiceClick(index) {
+        if (this._isOnlineMode()) {
+            if (!this._isMyOnlineTurn() || this.turnState !== 'selecting' || this.setAsideDice.has(index)) return;
+            this._queueOnlineAction(() => this.onlineAdapter.toggleSelect(index), { showError: false });
+            return;
+        }
         if (this.turnState !== 'selecting') return;
         if (this.setAsideDice.has(index)) return;
 
@@ -234,6 +512,11 @@ export class NaprotiGame {
     }
 
     _rollDice() {
+        if (this._isOnlineMode()) {
+            if (!this._isMyOnlineTurn()) return;
+            this._queueOnlineAction(() => this.onlineAdapter.roll());
+            return;
+        }
         if (this.diceEngine.isRolling) return;
         if (this.turnState !== 'idle' && this.turnState !== 'confirmed') return;
 
@@ -325,6 +608,11 @@ export class NaprotiGame {
     }
 
     _confirmSelection() {
+        if (this._isOnlineMode()) {
+            if (!this._isMyOnlineTurn()) return;
+            this._queueOnlineAction(() => this.onlineAdapter.confirm());
+            return;
+        }
         if (this.turnState !== 'selecting') return;
         if (this.selectedDice.size === 0) return;
 
@@ -386,7 +674,13 @@ export class NaprotiGame {
     }
 
     _bank() {
+        if (this._isOnlineMode()) {
+            if (!this._isMyOnlineTurn()) return;
+            this._queueOnlineAction(() => this.onlineAdapter.bank());
+            return;
+        }
         if (this.turnState !== 'confirmed') return;
+        if (this.turnScore < MIN_SCORE_3RD_ROLL) return;
 
         const p = this.players[this.currentPlayerIndex];
         p.totalScore += this.turnScore;
@@ -401,6 +695,11 @@ export class NaprotiGame {
     }
 
     _attemptStraight() {
+        if (this._isOnlineMode()) {
+            if (!this._isMyOnlineTurn()) return;
+            this._queueOnlineAction(() => this.onlineAdapter.straight());
+            return;
+        }
         if (!this.straightAttemptData || this.turnState !== 'selecting') return;
 
         this.turnState = 'straightAttempt';
@@ -654,10 +953,23 @@ export class NaprotiGame {
 
     _updateActionButtons() {
         const bar = this.ui.actionBar;
+        const onlineLocked = this._isOnlineMode() && !this._isMyOnlineTurn();
+        const finishedOnline = this._isOnlineMode() && this.onlineMatchState?.status === 'finished';
+        const onlineBusy = this._isOnlineMode() && this.onlinePendingActions > 0;
+        const disabledAttr = onlineLocked || finishedOnline || onlineBusy ? 'disabled' : '';
+
+        if (onlineLocked) {
+            bar.innerHTML = `<button class="btn btn-action btn-roll" disabled>${t('online.currentTurn')}: ${this.players[this.currentPlayerIndex]?.name || '-'}</button>`;
+            return;
+        }
+        if (finishedOnline) {
+            bar.innerHTML = `<button class="btn btn-action" disabled>${t('game.winnerTitle')}</button>`;
+            return;
+        }
 
         switch (this.turnState) {
             case 'idle':
-                bar.innerHTML = `<button class="btn btn-action btn-roll" data-action="roll">${t('game.rollBtn')}</button>`;
+                bar.innerHTML = `<button class="btn btn-action btn-roll" data-action="roll" ${disabledAttr}>${t('game.rollBtn')}</button>`;
                 break;
 
             case 'rolling':
@@ -668,12 +980,12 @@ export class NaprotiGame {
             case 'selecting': {
                 const selScore = this._getSelectionScore();
                 const isValid = selScore !== null && selScore > 0;
-                let html = `<button class="btn btn-confirm" data-action="confirm" ${isValid ? '' : 'disabled'}>
+                let html = `<button class="btn btn-confirm" data-action="confirm" ${isValid ? disabledAttr : 'disabled'}>
                     ${selScore ? t('game.confirmBtn', { score: selScore }) : t('game.confirmBtnBase')}
                 </button>`;
 
                 if (this.straightAttemptData) {
-                    html += `<button class="btn game-straight-btn" data-action="straight">
+                    html += `<button class="btn game-straight-btn" data-action="straight" ${disabledAttr}>
                         ${t('game.straightBtn', { val: this.straightAttemptData.missingValue })}
                     </button>`;
                 }
@@ -683,9 +995,10 @@ export class NaprotiGame {
 
             case 'confirmed': {
                 const remaining = 6 - this.setAsideDice.size;
+                const canBank = this.turnScore >= MIN_SCORE_3RD_ROLL;
                 bar.innerHTML = `
-                    <button class="btn btn-bank" data-action="bank">${t('game.bankBtn', { score: this.turnScore })}</button>
-                    <button class="btn btn-roll" data-action="roll">${t('game.rerollBtn', { n: remaining })}</button>
+                    <button class="btn btn-bank" data-action="bank" ${canBank ? disabledAttr : 'disabled'}>${t('game.bankBtn', { score: this.turnScore })}</button>
+                    <button class="btn btn-roll" data-action="roll" ${disabledAttr}>${t('game.rerollBtn', { n: remaining })}</button>
                 `;
                 break;
             }
@@ -708,6 +1021,7 @@ export class NaprotiGame {
     _handleActionClick(e) {
         const btn = e.target.closest('[data-action]');
         if (!btn || btn.disabled) return;
+        if (this._isOnlineMode() && (!this._isMyOnlineTurn() || this.onlinePendingActions > 0)) return;
 
         const action = btn.dataset.action;
         switch (action) {
@@ -738,6 +1052,9 @@ export class NaprotiGame {
                     .addEventListener('click', () => this.historyModal.hide());
                 break;
             case 'newGame':
+                if (this._isOnlineMode()) {
+                    return;
+                }
                 if (confirm(t('game.confirmNewGame'))) {
                     gameHistory.removeActiveGame(this.gameId);
                     this._restartGame();
@@ -756,6 +1073,7 @@ export class NaprotiGame {
     // ---- Save/Restore ----
 
     _autoSave() {
+        if (this._isOnlineMode()) return;
         gameHistory.saveActiveGame({
             gameId: this.gameId,
             gameType: 'naproti-kostky',
@@ -821,6 +1139,10 @@ export class NaprotiGame {
     // ---- Cleanup ----
 
     destroy() {
+        this._isDestroyed = true;
+        if (this._unsubLang) this._unsubLang();
+        if (this.onlineUnsubState) this.onlineUnsubState();
+        if (this.onlineAdapter) this.onlineAdapter.destroy();
         if (this.diceRenderer) this.diceRenderer.destroy();
         if (this.menu) this.menu.destroy();
         if (this.rulesModal) this.rulesModal.destroy();
