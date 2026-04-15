@@ -47,6 +47,7 @@ export class NaprotiGame {
         this._isDestroyed = false;
         this.onlinePendingActions = 0;
         this.onlineActionQueue = Promise.resolve();
+        this.onlineNetworkDegraded = false;
 
         // Players
         this.players = players.map((p, i) => ({
@@ -140,13 +141,22 @@ export class NaprotiGame {
                 if (this._isDestroyed) return null;
                 this.onlinePendingActions += 1;
                 this._updateActionButtons();
+                this._setHint(t('online.loadingRoom'));
                 try {
                     const result = await action();
                     if (showError && result?.error) {
                         this._setHint(t(onlineErrorToKey(result.error)));
                     }
+                    if (!result?.error) {
+                        this.onlineNetworkDegraded = false;
+                    }
+                    // Apply server-confirmed state immediately to avoid waiting for next poll tick.
+                    if (!result?.error && result?.match) {
+                        this._applyOnlineState(result.match);
+                    }
                     return result;
                 } catch {
+                    this.onlineNetworkDegraded = true;
                     if (showError) {
                         this._setHint(t('online.errorNetwork'));
                     }
@@ -164,6 +174,7 @@ export class NaprotiGame {
 
     _applyOnlineState(match) {
         if (!match) return;
+        this.onlineNetworkDegraded = false;
         this.onlineMatchState = match;
         this.players = (match.players || []).map((player, index) => ({
             id: index,
@@ -209,6 +220,9 @@ export class NaprotiGame {
     }
 
     _hintForCurrentState() {
+        if (this.onlineNetworkDegraded) {
+            return t('online.errorNetwork');
+        }
         if (this._isOnlineMode() && !this._isMyOnlineTurn()) {
             const current = this.players[this.currentPlayerIndex];
             return `${t('online.currentTurn')}: ${current?.name || '-'}`;

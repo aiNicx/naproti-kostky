@@ -83,19 +83,24 @@ export class AuthService {
     }
 
     async _postToBase(baseUrl, path, payload, token = '') {
-        let response;
-        try {
-            response = await fetch(`${baseUrl}${path}`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    ...(token ? { Authorization: `Bearer ${token}` } : {})
-                },
-                body: JSON.stringify(payload || {})
-            });
-        } catch {
-            return { error: 'network_error' };
+        let response = null;
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+            try {
+                response = await fetch(`${baseUrl}${path}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(token ? { Authorization: `Bearer ${token}` } : {})
+                    },
+                    body: JSON.stringify(payload || {})
+                });
+                break;
+            } catch {
+                if (attempt === 1) return { error: 'network_error' };
+                await new Promise((resolve) => setTimeout(resolve, 250));
+            }
         }
+        if (!response) return { error: 'network_error' };
 
         try {
             return await response.json();

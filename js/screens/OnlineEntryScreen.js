@@ -118,15 +118,22 @@ export class OnlineEntryScreen {
 
     _renderReconnectSection() {
         if (!this.reconnectRooms.length) return '';
-        const roomsHtml = this.reconnectRooms.map(room => {
+        const sortedRooms = [...this.reconnectRooms].sort((a, b) => {
+            const aPriority = a?.hasActiveMatch ? 0 : 1;
+            const bPriority = b?.hasActiveMatch ? 0 : 1;
+            return aPriority - bPriority;
+        });
+        const roomsHtml = sortedRooms.map(room => {
             const roomCode = (room?.roomCode || '').toUpperCase();
-            const status = room?.hasActiveMatch ? t('online.resumeMatch') : t('online.resumeLobby');
+            const isMatch = !!room?.hasActiveMatch;
+            const status = isMatch ? t('online.resumeMatch') : t('online.resumeLobby');
+            const roomState = isMatch ? t('online.gameStarted') : t('online.lobbyTitle');
             const subtitle = `${t('online.roomCodeLabel')}: ${roomCode} • ${room?.membersCount || 0} ${t('online.players')}`;
             return `
                 <div class="online-member-row">
                     <div>
                         <strong>${status}</strong>
-                        <div>${subtitle}</div>
+                        <div>${roomState} • ${subtitle}</div>
                     </div>
                     <button class="btn btn-primary" data-reconnect-room="${roomCode}">${t('online.reconnect')}</button>
                 </div>

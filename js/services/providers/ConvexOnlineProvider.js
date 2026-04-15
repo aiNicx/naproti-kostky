@@ -12,8 +12,9 @@ export class ConvexOnlineProvider extends OnlineProviderContract {
         super();
         this.siteUrl = (siteUrl || '').replace(/\/$/, '');
         this.subscribers = new Map();
-        this.pollTimers = new Map();
+        this.pollControllers = new Map();
         this.inFlightPoll = new Set();
+        this.lastSignatures = new Map();
     }
 
     async createRoom(userName) {
@@ -51,13 +52,13 @@ export class ConvexOnlineProvider extends OnlineProviderContract {
         if (!this.subscribers.has(normalized)) this.subscribers.set(normalized, new Set());
         this.subscribers.get(normalized).add(callback);
 
-        if (!this.pollTimers.has(normalized)) {
+        if (!this.pollControllers.has(normalized)) {
             this._startPolling(normalized);
         }
 
         this.getRoom(normalized)
-            .then(room => callback(room))
-            .catch(() => callback(null));
+            .then(room => this._emitIfChanged(normalized, room))
+            .catch(() => this._emitIfChanged(normalized, null));
 
         return () => {
             const set = this.subscribers.get(normalized);
@@ -65,36 +66,80 @@ export class ConvexOnlineProvider extends OnlineProviderContract {
             set.delete(callback);
             if (set.size === 0) {
                 this.subscribers.delete(normalized);
-                const timerId = this.pollTimers.get(normalized);
-                if (timerId) clearInterval(timerId);
-                this.pollTimers.delete(normalized);
+                const controller = this.pollControllers.get(normalized);
+                if (controller?.timeoutId) clearTimeout(controller.timeoutId);
+                if (controller) controller.stopped = true;
+                this.pollControllers.delete(normalized);
+                this.lastSignatures.delete(normalized);
             }
         };
     }
 
     _startPolling(roomCode) {
+        const controller = { stopped: false, timeoutId: null };
+        this.pollControllers.set(roomCode, controller);
+
+        const scheduleNext = (delayMs) => {
+            if (controller.stopped) return;
+            controller.timeoutId = setTimeout(tick, Math.max(300, Number(delayMs) || 1000));
+        };
+
         const tick = async () => {
+            if (controller.stopped) return;
             const set = this.subscribers.get(roomCode);
             if (!set || set.size === 0) return;
             if (this.inFlightPoll.has(roomCode)) return;
 
             this.inFlightPoll.add(roomCode);
+            let nextDelay = 1000;
             try {
                 const room = await this.getRoom(roomCode);
-                set.forEach(cb => cb(room));
+                this._emitIfChanged(roomCode, room);
+                nextDelay = this._pollDelayForRoom(room);
             } catch {
-                set.forEach(cb => cb(null));
+                this._emitIfChanged(roomCode, null);
+                nextDelay = 1800;
             } finally {
                 this.inFlightPoll.delete(roomCode);
+                scheduleNext(nextDelay);
             }
         };
 
-        const timerId = setInterval(tick, 1000);
-        this.pollTimers.set(roomCode, timerId);
+        tick();
     }
 
     _normalizeRoomCode(roomCode) {
         return (roomCode || '').toString().trim().toUpperCase();
+    }
+
+    _emitIfChanged(roomCode, room) {
+        const set = this.subscribers.get(roomCode);
+        if (!set || set.size === 0) return;
+        const signature = this._buildSignature(room);
+        if (this.lastSignatures.get(roomCode) === signature) return;
+        this.lastSignatures.set(roomCode, signature);
+        set.forEach((cb) => cb(room));
+    }
+
+    _buildSignature(room) {
+        if (!room) return 'null';
+        const members = Array.isArray(room.members)
+            ? room.members.map((m) => `${m.id}:${m.ready ? 1 : 0}:${m.isHost ? 1 : 0}`).join('|')
+            : '';
+        return [
+            room.updatedAt ?? 0,
+            room.status ?? '',
+            room.hostUserId ?? '',
+            room.code ?? '',
+            members
+        ].join('~');
+    }
+
+    _pollDelayForRoom(room) {
+        if (!room) return 1800;
+        if (room.status === 'started') return 600;
+        if ((room.members || []).length < 2) return 1500;
+        return 900;
     }
 
     async _post(path, payload) {
@@ -114,20 +159,25 @@ export class ConvexOnlineProvider extends OnlineProviderContract {
     }
 
     async _postToBase(baseUrl, payloadPath, payload) {
-        let response;
-        try {
-            const token = authService.getToken();
-            response = await fetch(`${baseUrl}${payloadPath}`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    ...(token ? { Authorization: `Bearer ${token}` } : {})
-                },
-                body: JSON.stringify(payload || {})
-            });
-        } catch {
-            return { error: 'network_error' };
+        let response = null;
+        const token = authService.getToken();
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+            try {
+                response = await fetch(`${baseUrl}${payloadPath}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(token ? { Authorization: `Bearer ${token}` } : {})
+                    },
+                    body: JSON.stringify(payload || {})
+                });
+                break;
+            } catch {
+                if (attempt === 1) return { error: 'network_error' };
+                await new Promise((resolve) => setTimeout(resolve, 250));
+            }
         }
+        if (!response) return { error: 'network_error' };
 
         try {
             const data = await response.json();

@@ -1,7 +1,8 @@
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const SESSION_CLEANUP_BATCH = 200;
 
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
@@ -30,6 +31,7 @@ function randomToken() {
 }
 
 async function issueSession(ctx: any, userId: any) {
+  await cleanupExpiredSessionsInDb(ctx, SESSION_CLEANUP_BATCH);
   const token = randomToken();
   const tokenHash = await sha256Hex(token);
   const now = Date.now();
@@ -40,6 +42,16 @@ async function issueSession(ctx: any, userId: any) {
     expiresAt: now + SESSION_TTL_MS,
   });
   return token;
+}
+
+async function cleanupExpiredSessionsInDb(ctx: any, limit = SESSION_CLEANUP_BATCH) {
+  const now = Date.now();
+  const sessions = await ctx.db.query("sessions").collect();
+  const expired = sessions
+    .filter((session: any) => session.expiresAt <= now)
+    .slice(0, Math.max(1, Math.min(limit, SESSION_CLEANUP_BATCH)));
+  await Promise.all(expired.map((session: any) => ctx.db.delete(session._id)));
+  return expired.length;
 }
 
 export const signup = mutation({
@@ -122,6 +134,24 @@ export const logout = mutation({
     if (!session) return { ok: true };
     await ctx.db.delete(session._id);
     return { ok: true };
+  },
+});
+
+export const cleanupExpiredSessions = mutation({
+  args: { limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const rawLimit = typeof args.limit === "number" ? Math.floor(args.limit) : SESSION_CLEANUP_BATCH;
+    const safeLimit = Math.max(1, Math.min(rawLimit, SESSION_CLEANUP_BATCH));
+    const deleted = await cleanupExpiredSessionsInDb(ctx, safeLimit);
+    return { deleted };
+  },
+});
+
+export const cleanupExpiredSessionsInternal = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const deleted = await cleanupExpiredSessionsInDb(ctx, SESSION_CLEANUP_BATCH);
+    return { deleted };
   },
 });
 

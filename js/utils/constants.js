@@ -13,7 +13,7 @@ export const MIN_PLAYERS = 2;
 export const ONLINE_MIN_PLAYERS = 2;
 export const ONLINE_MAX_PLAYERS = 6;
 export const ONLINE_ROOM_CODE_LENGTH = 6;
-export const DEFAULT_CONVEX_SITE_URL = 'https://secret-hamster-79.eu-west-1.convex.site';
+export const DEFAULT_CONVEX_SITE_URL = '';
 
 function normalizeConvexUrl(rawValue) {
     const value = (rawValue || '').toString().trim();
@@ -28,7 +28,8 @@ function normalizeConvexUrl(rawValue) {
 }
 
 export const CONVEX_SITE_URL = (
-    normalizeConvexUrl(globalThis.__NAPROTI_CONVEX_SITE_URL__)
+    normalizeConvexUrl(globalThis.__NAPROTI_RUNTIME_CONFIG__?.convexSiteUrl)
+    || normalizeConvexUrl(globalThis.__NAPROTI_CONVEX_SITE_URL__)
     || normalizeConvexUrl(globalThis.localStorage?.getItem('naprotiKostky_convexSiteUrl'))
     || DEFAULT_CONVEX_SITE_URL
 );

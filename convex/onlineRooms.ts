@@ -1,4 +1,4 @@
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 
@@ -300,5 +300,51 @@ export const listUserReconnectRooms = query({
     return rooms
       .filter((item) => !!item)
       .sort((a: any, b: any) => (b.roomUpdatedAt || 0) - (a.roomUpdatedAt || 0));
+  },
+});
+
+async function cleanupInactiveMembershipsInDb(ctx: MutationCtx, limit = 300) {
+  const safeLimit = Math.max(1, Math.min(Math.floor(limit), 300));
+  const activeMemberships = await ctx.db
+    .query("onlineRoomMemberships")
+    .collect();
+
+  let processed = 0;
+  let deactivated = 0;
+  for (const membership of activeMemberships) {
+    if (!membership.active) continue;
+    if (processed >= safeLimit) break;
+    processed += 1;
+
+    const room = await ctx.db.get(membership.roomId);
+    const shouldDeactivate =
+      !room ||
+      room.code !== membership.roomCode ||
+      !room.members.some((member) => member.id === membership.userId);
+
+    if (shouldDeactivate) {
+      await ctx.db.patch(membership._id, {
+        active: false,
+        updatedAt: Date.now(),
+      });
+      deactivated += 1;
+    }
+  }
+
+  return { processed, deactivated };
+}
+
+export const cleanupInactiveMemberships = mutation({
+  args: { limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const limit = typeof args.limit === "number" ? args.limit : 300;
+    return await cleanupInactiveMembershipsInDb(ctx, limit);
+  },
+});
+
+export const cleanupInactiveMembershipsInternal = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    return await cleanupInactiveMembershipsInDb(ctx, 300);
   },
 });

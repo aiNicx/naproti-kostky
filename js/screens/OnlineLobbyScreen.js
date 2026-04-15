@@ -16,6 +16,7 @@ export class OnlineLobbyScreen {
         this.onMatchStarted = onMatchStarted;
         this.unsubRoom = null;
         this.matchTransitioned = false;
+        this.latestRoom = null;
     }
 
     render() {
@@ -63,8 +64,7 @@ export class OnlineLobbyScreen {
         });
 
         readyBtn.addEventListener('click', async () => {
-            const room = await this.onlineSession.getRoom(this.roomCode);
-            const self = room?.members?.find(m => m.id === this.userId);
+            const self = this.latestRoom?.members?.find(m => m.id === this.userId);
             if (!self) return;
             await this.onlineSession.setReady(this.roomCode, this.userId, !self.ready);
         });
@@ -84,9 +84,11 @@ export class OnlineLobbyScreen {
 
         this.unsubRoom = this.onlineSession.subscribeRoom(this.roomCode, (room) => {
             if (!room) {
+                this.latestRoom = null;
                 roomStatus.textContent = t('online.roomClosed');
                 return;
             }
+            this.latestRoom = room;
 
             const members = room.members || [];
             const self = members.find(m => m.id === this.userId);

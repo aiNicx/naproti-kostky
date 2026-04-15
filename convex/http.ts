@@ -9,6 +9,7 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
   "Access-Control-Allow-Methods": "POST,OPTIONS",
 };
+const ROOM_CODE_RE = /^[A-Z2-9]{6}$/;
 
 function jsonResponse(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -51,6 +52,33 @@ function addOptionsRoute(path: string) {
     method: "OPTIONS",
     handler: httpAction(async () => new Response(null, { status: 204, headers: CORS_HEADERS })),
   });
+}
+
+function toTrimmedString(value: unknown) {
+  return String(value ?? "").trim();
+}
+
+function normalizeRoomCode(value: unknown) {
+  const normalized = toTrimmedString(value).toUpperCase();
+  if (!ROOM_CODE_RE.test(normalized)) {
+    return { ok: false as const, response: jsonResponse({ error: "invalid_room_code" }, 400) };
+  }
+  return { ok: true as const, value: normalized };
+}
+
+function parseReady(value: unknown) {
+  if (typeof value === "boolean") return { ok: true as const, value };
+  if (value === "true" || value === "1" || value === 1) return { ok: true as const, value: true };
+  if (value === "false" || value === "0" || value === 0) return { ok: true as const, value: false };
+  return { ok: false as const, response: jsonResponse({ error: "invalid_ready_value" }, 400) };
+}
+
+function parseDiceIndex(value: unknown) {
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed > 5) {
+    return { ok: false as const, response: jsonResponse({ error: "invalid_dice_index" }, 400) };
+  }
+  return { ok: true as const, value: parsed };
 }
 
 http.route({
@@ -136,10 +164,12 @@ http.route({
     if (!parsed.ok) return parsed.response;
     const auth = await requireUser(ctx, request, parsed.body);
     if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const roomCode = normalizeRoomCode(parsed.body?.roomCode);
+    if (!roomCode.ok) return roomCode.response;
     const result = await ctx.runMutation(api.onlineRooms.joinRoom, {
       userId: String(auth.user.id),
       userName: String(parsed.body?.userName ?? auth.user.displayName ?? ""),
-      roomCode: String(parsed.body?.roomCode ?? ""),
+      roomCode: roomCode.value,
     });
     return jsonResponse(result);
   }),
@@ -154,8 +184,10 @@ http.route({
     if (!parsed.ok) return parsed.response;
     const auth = await requireUser(ctx, request, parsed.body);
     if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const roomCode = normalizeRoomCode(parsed.body?.roomCode);
+    if (!roomCode.ok) return roomCode.response;
     const result = await ctx.runMutation(api.onlineRooms.leaveRoom, {
-      roomCode: String(parsed.body?.roomCode ?? ""),
+      roomCode: roomCode.value,
       userId: String(auth.user.id),
     });
     return jsonResponse(result);
@@ -171,10 +203,14 @@ http.route({
     if (!parsed.ok) return parsed.response;
     const auth = await requireUser(ctx, request, parsed.body);
     if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const roomCode = normalizeRoomCode(parsed.body?.roomCode);
+    if (!roomCode.ok) return roomCode.response;
+    const ready = parseReady(parsed.body?.ready);
+    if (!ready.ok) return ready.response;
     const result = await ctx.runMutation(api.onlineRooms.setReady, {
-      roomCode: String(parsed.body?.roomCode ?? ""),
+      roomCode: roomCode.value,
       userId: String(auth.user.id),
-      ready: Boolean(parsed.body?.ready),
+      ready: ready.value,
     });
     return jsonResponse(result);
   }),
@@ -189,8 +225,10 @@ http.route({
     if (!parsed.ok) return parsed.response;
     const auth = await requireUser(ctx, request, parsed.body);
     if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const roomCode = normalizeRoomCode(parsed.body?.roomCode);
+    if (!roomCode.ok) return roomCode.response;
     const result = await ctx.runMutation(api.onlineRooms.startRoom, {
-      roomCode: String(parsed.body?.roomCode ?? ""),
+      roomCode: roomCode.value,
       userId: String(auth.user.id),
     });
     return jsonResponse(result);
@@ -204,8 +242,12 @@ http.route({
   handler: httpAction(async (ctx, request) => {
     const parsed = await parseBody(request);
     if (!parsed.ok) return parsed.response;
+    const auth = await requireUser(ctx, request, parsed.body);
+    if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const roomCode = normalizeRoomCode(parsed.body?.roomCode);
+    if (!roomCode.ok) return roomCode.response;
     const room = await ctx.runQuery(api.onlineRooms.getRoom, {
-      roomCode: String(parsed.body?.roomCode ?? ""),
+      roomCode: roomCode.value,
     });
     return jsonResponse(room);
   }),
@@ -236,8 +278,10 @@ http.route({
     if (!parsed.ok) return parsed.response;
     const auth = await requireUser(ctx, request, parsed.body);
     if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const roomCode = normalizeRoomCode(parsed.body?.roomCode);
+    if (!roomCode.ok) return roomCode.response;
     const result = await ctx.runMutation(api.onlineMatch.createMatchFromRoom, {
-      roomCode: String(parsed.body?.roomCode ?? ""),
+      roomCode: roomCode.value,
       userId: String(auth.user.id),
     });
     return jsonResponse(result);
@@ -253,8 +297,10 @@ http.route({
     if (!parsed.ok) return parsed.response;
     const auth = await requireUser(ctx, request, parsed.body);
     if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const roomCode = normalizeRoomCode(parsed.body?.roomCode);
+    if (!roomCode.ok) return roomCode.response;
     const result = await ctx.runQuery(api.onlineMatch.getMatch, {
-      roomCode: String(parsed.body?.roomCode ?? ""),
+      roomCode: roomCode.value,
     });
     return jsonResponse(result);
   }),
@@ -269,8 +315,10 @@ http.route({
     if (!parsed.ok) return parsed.response;
     const auth = await requireUser(ctx, request, parsed.body);
     if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const roomCode = normalizeRoomCode(parsed.body?.roomCode);
+    if (!roomCode.ok) return roomCode.response;
     const result = await ctx.runMutation(api.onlineMatch.roll, {
-      roomCode: String(parsed.body?.roomCode ?? ""),
+      roomCode: roomCode.value,
       userId: String(auth.user.id),
     });
     return jsonResponse(result);
@@ -286,10 +334,14 @@ http.route({
     if (!parsed.ok) return parsed.response;
     const auth = await requireUser(ctx, request, parsed.body);
     if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const roomCode = normalizeRoomCode(parsed.body?.roomCode);
+    if (!roomCode.ok) return roomCode.response;
+    const diceIndex = parseDiceIndex(parsed.body?.diceIndex);
+    if (!diceIndex.ok) return diceIndex.response;
     const result = await ctx.runMutation(api.onlineMatch.toggleSelect, {
-      roomCode: String(parsed.body?.roomCode ?? ""),
+      roomCode: roomCode.value,
       userId: String(auth.user.id),
-      diceIndex: Number(parsed.body?.diceIndex ?? -1),
+      diceIndex: diceIndex.value,
     });
     return jsonResponse(result);
   }),
@@ -304,8 +356,10 @@ http.route({
     if (!parsed.ok) return parsed.response;
     const auth = await requireUser(ctx, request, parsed.body);
     if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const roomCode = normalizeRoomCode(parsed.body?.roomCode);
+    if (!roomCode.ok) return roomCode.response;
     const result = await ctx.runMutation(api.onlineMatch.confirmSelection, {
-      roomCode: String(parsed.body?.roomCode ?? ""),
+      roomCode: roomCode.value,
       userId: String(auth.user.id),
     });
     return jsonResponse(result);
@@ -321,8 +375,10 @@ http.route({
     if (!parsed.ok) return parsed.response;
     const auth = await requireUser(ctx, request, parsed.body);
     if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const roomCode = normalizeRoomCode(parsed.body?.roomCode);
+    if (!roomCode.ok) return roomCode.response;
     const result = await ctx.runMutation(api.onlineMatch.attemptStraight, {
-      roomCode: String(parsed.body?.roomCode ?? ""),
+      roomCode: roomCode.value,
       userId: String(auth.user.id),
     });
     return jsonResponse(result);
@@ -338,8 +394,10 @@ http.route({
     if (!parsed.ok) return parsed.response;
     const auth = await requireUser(ctx, request, parsed.body);
     if (!auth) return jsonResponse({ error: "unauthorized" }, 401);
+    const roomCode = normalizeRoomCode(parsed.body?.roomCode);
+    if (!roomCode.ok) return roomCode.response;
     const result = await ctx.runMutation(api.onlineMatch.bank, {
-      roomCode: String(parsed.body?.roomCode ?? ""),
+      roomCode: roomCode.value,
       userId: String(auth.user.id),
     });
     return jsonResponse(result);
